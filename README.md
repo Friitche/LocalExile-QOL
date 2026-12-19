@@ -44,3 +44,7 @@ Fixes, ideas and translations are welcome: open an issue, or fork this repositor
 - To try a change, copy `mod.json`, `settings.json`, `defaults.json`, `qol.html` and the files of `Server/` into
   `Mods/Binaries/qolhub/` of your LocalExile. The server loads them by itself.
 - Say in the pull request what you changed and how you tried it in game.
+
+## License
+
+Do whatever you want with it: see [LICENSE](LICENSE) (the Unlicense).
