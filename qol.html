@@ -88,6 +88,7 @@
 <div id="top"><a id="home" href="#">QOL</a><span id="where"></span></div>
 <div id="menu" hidden>
   <p class="help">Turn on the mods you want, then click one to set it up.</p>
+  <p class="help">In game, <b>Ctrl + left click an item</b> to see its score in the chat.</p>
   <div id="cards"></div>
 </div>
 <div id="body" hidden>
@@ -314,6 +315,8 @@ async function loadOptions(o) {
     <label class="opt"><span>An item has to beat</span>${choice('compareWith', [['', 'what the character I play wears'], ...characters.map(([v, l]) => [v, 'what ' + l + ' wears']), ['fixed', 'the fixed score of its type']])}</label>
     <label class="opt"><span>By at least ${q('How many points better than your worn item an item has to be.')}</span><input type="number" data-o="margin" value="${options.margin}" min="0" max="200"> points</label>
     <label class="opt"><span>Uniques drop identified</span>${toggle('uniquesIdentified')}</label>
+    <label class="opt"><span>Score in the chat when a good item drops</span>${toggle('chatScore')}</label>
+    <label class="opt"><span><b>Ctrl + left click</b> an item in game to see its score ${q('Works on your inventory, your worn gear and your stash. It needs the Client Extender (LECE): Waypoint > Settings > LECE. Without it, hold the item and type /score.')}</span>${toggle('clickScore')}</label>
     <p class="help">After a change here, reload the filter in game: <b>Options &gt; Game &gt; Item Filter</b>, the button next to its name.</p>`;
   document.querySelectorAll('[data-o]').forEach(e => e.onchange = async () => {
     const value = e.type === 'checkbox' ? e.checked : e.type === 'number' ? +e.value : e.value;

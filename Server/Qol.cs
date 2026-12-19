@@ -57,7 +57,7 @@ public sealed class QolMod : IMod, IDisposable
         {
             var p = Program.PlayerOf(player);
             if (_settings.Greeting && _greeted.TryAdd(p.Character, true))
-                await p.Tell("Hello! Type /qol to open the QOL page and set up your QOL mods.");
+                await p.Tell("QOL: type /qol to set up your mods. Ctrl + left click an item to see its score.");
         });
         // Changing area is "left the area"; anything else ends the session, so the next login greets again.
         GameEvents.PlayerLeaving.Add(id, (player, why) =>

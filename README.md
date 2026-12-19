@@ -11,6 +11,16 @@ each update adds a feature.
 
 The page only opens on the computer that runs the server.
 
+## See an item's score
+
+**Ctrl + left click an item**: its score appears in the chat, for example `Ruby Ring: 187`. The higher, the better.
+
+- It works on your inventory, your worn gear and your stash. The click keeps its normal effect.
+- Good drops write their score in the chat by themselves.
+- It needs the LocalExile Client Extender (LECE): in Waypoint, *Settings > LECE*, then restart the game. Without it, pick up the
+  item and type `/score`.
+- Scores follow the stats you set on the QOL Filter page. Both messages can be turned off there.
+
 ## QOL Filter
 
 Pick the stats you want. When a magic or rare item beats the one you're wearing, it drops **identified**; the others drop
@@ -33,13 +43,15 @@ Good to know:
 
 Your settings are in `data/mods/qolhub/` and are kept when the mod is updated.
 
-Works with LocalExile 0.9.1-beta. Server mod only: nothing is installed in the game client.
+Works with LocalExile 0.9.1-beta. The Ctrl + left click part is a small client mod for LECE; everything else runs
+on the server.
 
 ## Contributing
 
 Fixes, ideas and translations are welcome: open an issue, or fork this repository and send a pull request.
 
 - The code is in `Server/`: `Qol.cs` is the page and the menu, and each QOL mod has its own file (`QolFilter.cs`).
+- `Client/` is the Ctrl + left click part (`qolhub.Client.dll`).
 - `qol.html` is the page, and `defaults.json` holds the default stats and scores of QOL Filter.
 - To try a change, copy `mod.json`, `settings.json`, `defaults.json`, `qol.html` and the files of `Server/` into
   `Mods/Binaries/qolhub/` of your LocalExile. The server loads them by itself.

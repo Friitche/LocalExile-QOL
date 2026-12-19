@@ -30,7 +30,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
     /// <summary>What the player chooses on the page. CompareWith: "" the gear of the character who plays, "fixed" the score
     /// of each item type, or a character's name. LootFilter: the loot filter that gets the rules (empty: the one in use in game).</summary>
     public sealed record Choices(bool Enabled = false, string Low = "dim", bool UniquesIdentified = true, int Margin = 3,
-        string CompareWith = "", string LootFilter = "");
+        string CompareWith = "", string LootFilter = "", bool ChatScore = true, bool ClickScore = true);
 
     const int RareThreshold = 150, MagicThreshold = 100;
     const string Fixed = "fixed";
@@ -46,6 +46,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         _profiles = new(Read<Dictionary<string, Profile>>("characters.json") ?? [], StringComparer.OrdinalIgnoreCase);
         GameEvents.GroundItemPreparing.Add(mod.Manifest.Id, Prepared);
         GameEvents.PlayerEntered.Add(mod.Manifest.Id, player => { Entered(player); return Task.CompletedTask; });
+        GameEvents.Command(mod.Manifest.Id, "score", "/score (the score of the item you hold; or /score <inventory id> <item id>)", TellScore);
         // QOL Item improves an item after it dropped, then asks here again with the result.
         AppDomain.CurrentDomain.SetData("qolfilter.judge", (Func<Player, Item, Item>)Judge);
         _ = Task.Run(() =>
@@ -522,8 +523,17 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
     // ------------------------------------------------------------------ drops
 
     /// <summary>The item QOL Item asks about: good enough, it is identified; otherwise unidentified and without its mark.</summary>
-    Item Judge(Player player, Item item) =>
-        _choices.Enabled && Good(player, item) is { } good ? good ? Identify(player, item) : item with { Identified = false, Synthesised = false } : item;
+    Item Judge(Player player, Item item)
+    {
+        if (!_choices.Enabled || Rate(player, item) is not { } rated) return item;
+        // The same drop, improved: only its final score is written.
+        lock (_announcing)
+            if (_announcing.FindIndex(a => a.Player == player && a.Item.TypeHash == item.TypeHash && a.Item.ItemLevel == item.ItemLevel) is >= 0 and var i)
+                _announcing.RemoveAt(i);
+        if (!rated.Good) return item with { Identified = false, Synthesised = false };
+        Announce(player, item, rated);
+        return Identify(player, item);
+    }
 
     /// <summary>A newly rolled ground item, before the client sees it.</summary>
     Item Prepared(Player player, Item item)
@@ -532,20 +542,71 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         if (item.Rarity == ItemRarity.Unique) return _choices.UniquesIdentified && !item.Identified ? item with { Identified = true } : item;
         try
         {
-            return Good(player, item) is not { } good ? item : good ? Identify(player, item) : item.Identified ? item with { Identified = false } : item;
+            if (Rate(player, item) is not { } rated) return item;
+            if (!rated.Good) return item.Identified ? item with { Identified = false } : item;
+            Announce(player, item, rated);
+            return Identify(player, item);
         }
         catch (Exception e) { _log($"item not scored: {e.Message}"); return item; }
     }
 
-    /// <summary>Whether a magic or rare item reaches the threshold; null for an item the filter does not score.</summary>
-    bool? Good(Player player, Item item)
+    readonly record struct Rating(double Score, int Threshold)
+    {
+        public bool Good => Score >= Threshold;
+        public override string ToString() => $"{Math.Floor(Score)}";
+    }
+
+    /// <summary>A magic or rare item's score and the one it needs; null for an item the filter does not score.</summary>
+    Rating? Rate(Player player, Item item)
     {
         if (item.Rarity is not (ItemRarity.Magic or ItemRarity.Rare) || item.Mirrored) return null;
         if (Game.ItemsFor(player).ByHash(item.TypeHash) is not { } type || !type.Components.Contains("Mods") || IsOff(type.Class)) return null;
         if (Score(item, type) is not { } scored) return null;
         string character = Program.PlayerOf(player).Character;
         ReadGear(player, character);
-        return scored.Score >= Threshold(type.Class, item.Rarity == ItemRarity.Magic, character);
+        return new(scored.Score, Threshold(type.Class, item.Rarity == ItemRarity.Magic, character));
+    }
+
+    // ------------------------------------------------------------------ scores in the chat
+
+    sealed record Announcement(Player Player, Item Item);
+    readonly List<Announcement> _announcing = [];
+
+    /// <summary>Writes a good drop's score in the chat, a moment later: QOL Item may still improve the item (see Judge).</summary>
+    void Announce(Player player, Item item, Rating rated)
+    {
+        if (!_choices.ChatScore) return;
+        var mine = new Announcement(player, item);
+        lock (_announcing) _announcing.Add(mine);
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(500);
+            lock (_announcing)
+                if (_announcing.FindIndex(a => ReferenceEquals(a, mine)) is >= 0 and var i) _announcing.RemoveAt(i);
+                else return;
+            try { await Program.PlayerOf(player).Tell($"{NameOf(player, item)}: {rated}"); }
+            catch (Exception e) { _log($"score not written: {e.Message}"); }
+        });
+    }
+
+    static string NameOf(Player player, Item item) => Game.ItemsFor(player).ByHash(item.TypeHash)?.Name ?? "Item";
+
+    /// <summary>/score: the score of the item on the cursor, or of the item with these ids (what Ctrl + left click sends).</summary>
+    Task TellScore(Player player, string[] args)
+    {
+        var p = Program.PlayerOf(player);
+        if (args.Length == 2 && !_choices.ClickScore) return Task.CompletedTask;
+        Item? item;
+        if (args.Length == 0) item = Game.ItemsOf(player).Items(PlayerInventories.Cursor).FirstOrDefault()?.Item;
+        else if (args.Length == 2 && uint.TryParse(args[0], out uint inventory) && uint.TryParse(args[1], out uint id))
+            item = (PlayerInventories.Row(inventory) is { } row ? Game.ItemsOf(player).Items(row)
+                : Game.StashOf(player) is var stash && stash.TabOf(inventory) is { } tab ? stash.Inventory(tab).Items : [])
+                .FirstOrDefault(i => i.Id == id)?.Item;
+        else return p.Tell("QOL: /score gives the score of the item you hold.");
+        if (item is null) return p.Tell(args.Length == 0 ? "QOL: pick up an item first, then type /score." : "QOL: item not found, try again.");
+        string name = NameOf(player, item);
+        if (Rate(player, item) is not { } rated) return p.Tell($"{name}: no score");
+        return p.Tell($"{name}: {rated}");
     }
 
     static Item Identify(Player player, Item item)
@@ -667,6 +728,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             return new JsonObject
             {
                 ["low"] = _choices.Low, ["uniquesIdentified"] = _choices.UniquesIdentified, ["margin"] = _choices.Margin,
+                ["chatScore"] = _choices.ChatScore, ["clickScore"] = _choices.ClickScore,
                 ["compareWith"] = _choices.CompareWith, ["lootFilter"] = ChosenFilter(),
                 ["filters"] = new JsonArray([.. LootFilters().Select(f => (JsonNode)f)]),
                 ["characters"] = new JsonArray([.. _profiles.Keys.Order(StringComparer.OrdinalIgnoreCase).Select(c => (JsonNode)c)]),
@@ -693,7 +755,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             if (low is not ("dim" or "hide" or "keep")) return (400, new JsonObject { ["error"] = "unknown choice" });
             _choices = new(_choices.Enabled, low, Flag("uniquesIdentified", _choices.UniquesIdentified),
                 o["margin"] is JsonValue m && m.TryGetValue(out int margin) ? Math.Clamp(margin, 0, 200) : _choices.Margin,
-                Text("compareWith", _choices.CompareWith), Text("lootFilter", _choices.LootFilter));
+                Text("compareWith", _choices.CompareWith), Text("lootFilter", _choices.LootFilter), Flag("chatScore", _choices.ChatScore), Flag("clickScore", _choices.ClickScore));
             Save("options.json", _choices);
         }
         WriteFilter();
