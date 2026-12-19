@@ -24,7 +24,7 @@ public interface IQolFeature : IDisposable
 
 /// <summary>
 /// QOL: one mod, one web page for every quality of life feature. This file holds what they share: the page
-/// (http://127.0.0.1:6136/), the /qol command that opens it and the login message. The page opens on a menu with one card
+/// (http://127.0.0.1:6136/), the /qolmod command that opens it and the login message. The page opens on a menu with one card
 /// per feature, each with its own switch.
 ///
 /// To add a feature: a class that implements <see cref="IQolFeature"/> in its own file, one line in Load's list, and a
@@ -52,14 +52,15 @@ public sealed class QolMod : IMod, IDisposable
         string page = Path.Combine(mod.Folder, "qol.html");
         _page = File.Exists(page) ? File.ReadAllText(page) : "<p>qol.html is missing</p>";
 
-        _features = [new QolFilter(Path.Combine("data", "mods", id), _settings.FilterFolder, mod.Log)];
+        _features = [new QolFilter(Path.Combine("data", "mods", id), _settings.FilterFolder, mod.Log),
+            new AutoFlask(Path.Combine("data", "mods", id), mod.Log)];
         foreach (var feature in _features) feature.Load(mod);
 
         GameEvents.PlayerEntered.Add(id, async player =>
         {
             var p = Program.PlayerOf(player);
             if (_settings.Greeting && _greeted.TryAdd(p.Character, true))
-                await p.Tell(string.Join(" ", _features.Select(f => f.Hint).Where(h => h.Length > 0).Prepend("QOL Mods: type /qol to set them up.")));
+                await p.Tell(string.Join(" ", _features.Select(f => f.Hint).Where(h => h.Length > 0).Prepend("QOL Mods: type /qolmod to set them up.")));
         });
         // Changing area is "left the area"; anything else ends the session, so the next login greets again.
         GameEvents.PlayerLeaving.Add(id, (player, why) =>
@@ -67,8 +68,8 @@ public sealed class QolMod : IMod, IDisposable
             if (why != "left the area") _greeted.TryRemove(Program.PlayerOf(player).Character, out _);
             return Task.CompletedTask;
         });
-        GameEvents.Command(id, "qol", "/qol (opens the QOL page in your browser)", (player, _) => Open(player));
-        // For a mod that already answers /qol with its own options.
+        GameEvents.Command(id, "qolmod", "/qolmod (opens the QOL page in your browser)", (player, _) => Open(player));
+        // /qol belongs to other mods; one of them may open this page too.
         AppDomain.CurrentDomain.SetData("qol.open", (Func<Player, Task>)Open);
 
         try

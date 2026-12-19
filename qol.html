@@ -28,9 +28,10 @@
   .switch input:checked { background: #3fa54b; } .switch input:checked::after { left: 21px; }
   .switch input:focus-visible { outline: 2px solid #e6c87a; outline-offset: 2px; }
   #body { flex: 1; display: flex; min-height: 0; }
-  #options { border: 1px solid #333; border-radius: 4px; padding: 4px 14px 10px; margin: 10px 0 14px; max-width: 900px; }
-  #options .opt { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
-  #options .opt > span:first-child { width: 250px; flex: none; }
+  .page { flex: 1; overflow-y: auto; padding: 12px 18px; }
+  #options, .options { border: 1px solid #333; border-radius: 4px; padding: 4px 14px 10px; margin: 10px 0 14px; max-width: 900px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+  .opt > span:first-child { width: 250px; flex: none; }
   #options select { background: #222; color: #fff; border: 1px solid #444; padding: 3px; max-width: 420px; }
   #side { width: 230px; overflow-y: auto; border-right: 1px solid #333; padding: 8px; flex: none; }
   #side input { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 4px; background: #222; color: #ddd; border: 1px solid #444; }
@@ -83,6 +84,7 @@
   .fpts input[type=number] { width: 52px; }
   .keybox { min-width: 170px; text-align: center; padding: 5px 12px; background: #222; color: #fff; font-weight: 600; user-select: none; }
   .keybox.wait { border-color: #e6c87a; color: #e6c87a; background: #2b2718; }
+  .never { color: #ff8a7a; }
   .keyhelp { color: #9ab; font-size: 12.5px; } .keyhelp.bad { color: #ff8a7a; }
   .fbody { padding: 0 0 8px 28px; }
 </style>
@@ -112,6 +114,10 @@
   <div id="profiles"></div>
   <div id="view"><p class="help">Pick an item type on the left to choose its stats.</p></div>
 </div>
+</div>
+<div id="flask" class="page" hidden>
+  <p class="help">Drinks your flasks for you, with the normal charges and effects. Changes apply at once. <b>0 means never.</b></p>
+  <div id="flaskOptions" class="options"></div>
 </div>
 <script>
 let classes = [], current = null;
@@ -382,6 +388,7 @@ async function loadOptions(o) {
   $('#key').onclick = captureKey;
   $('#keyReset').onclick = async () => { await post('/filter/options', { scoreKey: { ctrl: true, mouse: 1 } }); loadOptions(); refreshHint(); };
   document.querySelectorAll('[data-o]').forEach(e => e.onchange = async () => {
+    if (e.type === 'number' && e.value === '') { loadOptions(options); return; }
     const value = e.type === 'checkbox' ? e.checked : e.type === 'number' ? +e.value : e.value;
     const r = await fetch('/filter/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.o]: value }) });
     loadOptions(r.ok ? await r.json() : null); loadCharacters(); refreshHint();
@@ -404,8 +411,27 @@ $('#pRen').onclick = () => { const n = prompt('New name for "' + $('#preset').va
 $('#pDel').onclick = () => { if (confirm('Delete the profile "' + $('#preset').value + '"?')) preset('delete'); };
 $('#find').oninput = drawList;
 
+// ---- Auto Flask. An emptied box is not a 0: it goes back to its value.
+async function loadFlask(o) {
+  const f = o || await get('/autoflask/options');
+  const number = (key, max, unit) => `<input type="number" data-f="${key}" value="${f[key]}" min="0" max="${max}"> ${unit}${f[key] === 0 ? ' <b class="never">never</b>' : ''}`;
+  const tick = key => `<input type="checkbox" data-f="${key}" ${f[key] ? 'checked' : ''}>`;
+  $('#flaskOptions').innerHTML = `
+    <label class="opt"><span>Life flask when life is under</span>${number('lifePercent', 100, '%')}</label>
+    <label class="opt"><span>Mana flask when mana is under</span>${number('manaPercent', 100, '%')}</label>
+    <label class="opt"><span>Utility flasks in combat</span>${tick('utility')}</label>
+    <label class="opt"><span>Combat: an enemy closer than ${q('For utility flasks, except Quicksilver. 10 is about one metre; 60 is most of the screen.')}</span>${number('enemyRadius', 200, '')}</label>
+    <label class="opt"><span>Quicksilver while you move</span>${tick('quicksilver')}</label>
+    <label class="opt"><span>In town and hideout too</span>${tick('inTown')}</label>`;
+  document.querySelectorAll('[data-f]').forEach(e => e.onchange = async () => {
+    if (e.type === 'number' && e.value === '') { loadFlask(f); return; }
+    const r = await fetch('/autoflask/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.f]: e.type === 'checkbox' ? e.checked : Math.round(+e.value) }) });
+    loadFlask(r.ok ? await r.json() : null);
+  });
+}
+
 // ---- the menu and the pages: #filter in the address is the QOL Filter page, nothing is the menu.
-const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } } };
+const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } }, autoflask: { view: '#flask', open() { loadFlask(); } } };
 let mods = [];
 const toggleOf = m => `<label class="switch"><span>${m.enabled ? 'On' : 'Off'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} on or off" ${m.enabled ? 'checked' : ''}></label>`;
 function draw() {

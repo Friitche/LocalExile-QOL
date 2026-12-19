@@ -2,8 +2,8 @@
   "id": "qolhub",
   "name": "QOL Mods",
   "author": "Friitche",
-  "description": "Quality of life, set up on one web page: type /qol in game. QOL Filter: pick the stats you want, and when an item beats the one you're wearing, it drops identified, with its score in the chat. Ctrl + left click any item to see its score (you can change the shortcut).",
-  "version": "1.2.2",
+  "description": "Quality of life, set up on one web page: type /qolmod in game. QOL Filter: pick the stats you want, and when an item beats the one you're wearing, it drops identified, with its score in the chat. Ctrl + left click any item to see its score (you can change the shortcut). Auto Flask: drinks your flasks for you.",
+  "version": "1.3.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],

@@ -5,7 +5,7 @@
       "type": "bool",
       "default": true,
       "label": "Login message",
-      "description": "One chat line when you log in, to remind you of /qol. Everything else is set on the QOL page."
+      "description": "One chat line when you log in, to remind you of /qolmod. Everything else is set on the QOL page."
     },
     "port": {
       "type": "integer",

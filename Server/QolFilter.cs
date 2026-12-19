@@ -559,7 +559,8 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
 
     readonly record struct Rating(double Score, int Threshold)
     {
-        public bool Good => Score >= Threshold;
+        // An item with none of the wanted stats is never good, even against a score of 0.
+        public bool Good => Score > 0 && Score >= Threshold;
         public override string ToString() => $"{Math.Floor(Score)}";
     }
 

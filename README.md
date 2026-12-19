@@ -6,7 +6,7 @@ each update adds a feature.
 ## Use it
 
 1. Install **QOL Mods** from Waypoint's Browse panel.
-2. In game, type `/qol`: the QOL page opens in your browser (`http://127.0.0.1:6136/`).
+2. In game, type `/qolmod`: the QOL page opens in your browser (`http://127.0.0.1:6136/`).
 3. On the menu, turn on the mods you want, then click one to set it up. Every mod is off until you turn it on.
 
 The page only opens on the computer that runs the server.
@@ -43,6 +43,15 @@ Good to know:
 - The official game reads the same loot filter files. Turn QOL Filter off to take its rules out of yours; do it before you
   uninstall the mod too.
 
+## Auto Flask
+
+Drinks your flasks for you, with the normal charges and effects.
+
+- Life and mana flasks: when your life or mana falls under the percentage you choose.
+- Utility flasks: when an enemy is close. Quicksilver: while you move.
+- **0 means never**, for each percentage and for the distance.
+- Use only one mod that drinks flasks at a time.
+
 Your settings are in `data/mods/qolhub/` and are kept when the mod is updated.
 
 Works with LocalExile 0.9.1-beta. The shortcut is a small client mod for LECE; everything else runs
@@ -52,7 +61,7 @@ on the server.
 
 Fixes, ideas and translations are welcome: open an issue, or fork this repository and send a pull request.
 
-- The code is in `Server/`: `Qol.cs` is the page and the menu, and each QOL mod has its own file (`QolFilter.cs`).
+- The code is in `Server/`: `Qol.cs` is the page and the menu, and each QOL mod has its own file (`QolFilter.cs`, `AutoFlask.cs`).
 - `Client/` is the shortcut in game (`qolhub.Client.dll`); `ScoreKey.cs` sends it the player's choice, through
   `ServerBridgeLite.cs` (a file of LECE, do not edit it).
 - `qol.html` is the page, and `defaults.json` holds the default stats and scores of QOL Filter.
