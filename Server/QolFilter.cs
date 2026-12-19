@@ -353,7 +353,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         _presets = Read<PresetFile>("presets.json") ?? new();
         _presets.Presets = new(_presets.Presets, StringComparer.Ordinal);
         foreach (var p in _presets.Presets.Values) p.Classes = new(p.Classes, StringComparer.Ordinal);
-        if (_presets.Presets.Count == 0) _presets.Presets["General"] = new Preset();
+        if (_presets.Presets.Count == 0) _presets.Presets["General"] = new Preset { Neutral = true };
         if (!_presets.Presets.ContainsKey(_presets.Active)) _presets.Active = _presets.Presets.Keys.First();
     }
 

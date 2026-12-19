@@ -31,7 +31,7 @@ unidentified.
 1. Turn QOL Filter on, open its page and choose the loot filter you use in game. QOL adds a few rules at the top of it.
 2. In game, reload the filter: *Options > Game > Item Filter*, the button next to its name. Do it after each change on the
    page.
-3. Pick an item type on the page and set how much each stat matters to you. *Try 500 rares* shows what you would get.
+3. Every stat is worth the same at first. Pick an item type on the page and set how much each stat matters to you. *Try 500 rares* shows what you would get.
 
 Good to know:
 
