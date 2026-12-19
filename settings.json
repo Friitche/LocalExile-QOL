@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "settings": {
+    "greeting": {
+      "type": "bool",
+      "default": true,
+      "label": "Login message",
+      "description": "One chat line when you log in, to remind you of /qol. Everything else is set on the QOL page."
+    },
+    "port": {
+      "type": "integer",
+      "default": 6136,
+      "min": 1024,
+      "max": 65535,
+      "label": "Port of the QOL page",
+      "description": "Change it only if another program already uses this port.",
+      "advanced": true
+    },
+    "filterFolder": {
+      "type": "text",
+      "default": "",
+      "label": "Loot filter folder",
+      "description": "Empty: Documents\\My Games\\Path of Exile and its LocalExile folder.",
+      "advanced": true
+    }
+  }
+}

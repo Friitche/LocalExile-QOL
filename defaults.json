@@ -1,0 +1,245 @@
+{
+  // Default points of an affix (best tier, best roll): 100 = what you look for most.
+  // match: a regular expression on the affix's name (ModType). classes: on the item type (empty = all).
+  // The LAST rule that matches wins: general rules first, precise ones after.
+  // What you change on the QOL page wins over these rules.
+  "unknown": 8,
+  // The score a rare needs, per item type, where it is not 150 (jewels have fewer strong affixes).
+  "thresholds": { "Ring": 125, "Belt": 125, "Body Armour": 135, "Quiver": 145, "Boots": 150, "Staff": 160, "Sceptre": 160, "Two Hand Axe": 160, "Jewel": 115, "AbyssJewel": 100 },
+  // The same for magic items (flasks only drop magic).
+  "magicThresholds": { "LifeFlask": 75, "ManaFlask": 75, "HybridFlask": 75, "UtilityFlask": 95 },
+  // Groups: similar stats set with one slider on the page. The FIRST group that matches wins.
+  // points: the whole group's importance (byClass: per item type, the first that matches); without points each
+  // affix keeps its rule below. Influence affixes have one group per influence; the rest goes to "Other".
+  "families": [
+    { "id": "defence-stun", "label": "Defences % + stun recovery", "match": "^Local.*StunRecovery", "points": 35, "byClass": { "^Body Armour$": 45 },
+      "help": "A smaller defence % (up to 42%) with a little stun recovery: weaker than a pure defence %." },
+    { "id": "useless", "label": "Useless", "match": "LifeGainedFromEnemyDeath|ManaGainedFromEnemyDeath|LifeGainPerTarget|ManaGainPerTarget|LifeGainedOnSpellHit|ManaGainedOnSpellHit|LifeGainPerBlindedEnemyHit|GainPerTargetForJewel|LightRadius|StunRecovery|StunThreshold|StunDuration|Knockback|AttributeRequirements|Fishing|Intimidate|Unnerve|CannotBeKnockedBack|AttackerTakesDamage|WarcriesOpenChests|ChanceForDoubleStunDuration|DoubleDamageStunnedRecently", "points": 3,
+      "help": "Reflected damage, life per enemy killed, stun recovery, light radius, attribute requirements..." },
+    { "id": "other", "label": "Other", "match": "^(?!Minion).*Taunt" },
+    { "id": "movement", "label": "Movement speed", "match": "^MovementVelocity$", "points": 100 },
+    { "id": "flasks", "label": "Flasks", "match": "^Flask|^BeltFlask|^BeltIncreasedFlask|^BeltReducedFlaskChargesUsed$", "help": "Flask affixes, and flask effects on belts." },
+    { "id": "life", "label": "Life", "match": "^IncreasedLife$|^AbyssJewelLife$|^PercentIncreasedLifeForJewel$|^MaximumLifeIncreasePercent$", "points": 90,
+      "byClass": { "^Body Armour$": 55, "Sword|Axe|Mace|Bow|Claw|Dagger|Staff|Sceptre|Wand": 35 },
+      "help": "Medium on body armour: a passive gives more life when the body armour has none." },
+    { "id": "energy-shield", "label": "Energy shield (jewellery, jewels)", "match": "^EnergyShield$|^GlobalEnergyShieldPercent$|^EnergyShieldForJewel$" },
+    { "id": "defence-flat", "label": "Flat defences", "match": "^Local(PhysicalDamageReductionRating|EvasionRating|EnergyShield|Ward|BaseArmourAndEvasionRating|BaseArmourAndEnergyShield|BaseEvasionRatingAndEnergyShield)$", "points": 55,
+      "byClass": { "^Body Armour$": 65, "^Boots$": 35 }, "help": "Flat armour, evasion, energy shield, ward and their hybrids." },
+    { "id": "defence-life", "label": "Flat defences + life", "match": "^LocalBase(Armour|EvasionRating|EnergyShield|Ward)AndLife$|^LocalBaseEnergyShieldAndMana$", "points": 60,
+      "byClass": { "^Boots$": 50 } },
+    { "id": "defence-percent", "label": "Defences %", "match": "^Local(PhysicalDamageReductionRatingPercent|EvasionRatingIncreasePercent|EnergyShieldPercent|WardPercent|ArmourAndEvasion|ArmourAndEnergyShield|EvasionAndEnergyShield|ArmourAndEvasionAndEnergyShield)$", "points": 60,
+      "byClass": { "^Body Armour$": 80, "^Boots$": 35 }, "help": "% armour, evasion, energy shield, ward and their hybrids." },
+    { "id": "defence-global", "label": "Global defences (jewellery, jewels)", "match": "^(PhysicalDamageReductionRating|EvasionRating|GlobalEvasionRatingPercent|GlobalPhysicalDamageReductionRatingPercent|IncreasedArmourForJewel|IncreasedEvasionForJewel)$", "points": 30 },
+    { "id": "res-elemental", "label": "Elemental resistances", "match": "^(Fire|Cold|Lightning)Resistance$|^(Fire|Cold|Lightning)And(Fire|Cold|Lightning)Resistance|^AllResistances$|^(Fire|Cold|Lightning)ResistanceForJewel$|^AllResistancesForJewel$", "points": 55,
+      "byClass": { "Jewel": 30 } },
+    { "id": "res-chaos", "label": "Chaos resistance", "match": "^ChaosResistance$|^ChaosResistanceForJewel$|^AllResistancesWithChaos$", "points": 45, "byClass": { "Jewel": 25 } },
+    { "id": "res-max", "label": "Maximum resistances", "match": "^Maximum(Fire|Cold|Lightning|Chaos)Resist|^MaximumResistances$", "points": 90 },
+    { "id": "suppression", "label": "Spell suppression", "match": "^ChanceToSuppressSpells$|SpellDamageSuppressed", "points": 80, "byClass": { "^Boots$": 70 } },
+    { "id": "damage-reduction", "label": "Damage reduction", "match": "^ReducedPhysicalDamageTaken$|PhysicalAttackDamageTaken|ReducedExtraDamageFromCrits|ChanceWhenHitForArmourToBeDoubled", "points": 40,
+      "byClass": { "^Body Armour$": 80 }, "help": "Extra physical damage reduction, less damage from critical strikes..." },
+    { "id": "attributes", "label": "Attributes", "match": "^(Strength|Dexterity|Intelligence)$|^(Strength|Dexterity|Intelligence)And(Strength|Dexterity|Intelligence)$|^AllAttributes$|^Percentage(Strength|Dexterity|Intelligence|AllAttributes)$", "points": 25,
+      "byClass": { "^Body Armour$": 15, "^Boots$": 20 } },
+    { "id": "mana", "label": "Mana", "match": "^IncreasedMana$|^AbyssJewelMana$|^MaximumManaIncreasePercent|^PercentIncreasedManaForJewel$|ManaRegeneration|^AddedManaRegeneration$|^BaseManaRegeneration$|ManaRecoveryRate", "points": 20,
+      "byClass": { "^Body Armour$": 15 } },
+    { "id": "recovery", "label": "Regeneration and recovery", "match": "LifeRegeneration|LifeRecovery|RegenerateLifeOver1Second|EnergyShield(Recovery|Regeneration|Delay|RechargeRate)|FlatEnergyShieldRegeneration|WardDelayRecovery|Leech|OnKillPercent|PercentOnBlock|Recoup|GainedAsLife" },
+    { "id": "block", "label": "Block", "match": "Block" },
+    { "id": "avoid-ailments", "label": "Avoiding ailments", "match": "^Avoid|ChanceToAvoid|^Reduced(Freeze|Burn|Bleed|Poison|Ignite|Shock)|ChillEffectivenessOnSelf|CurseEffectOnYou|ReducedCurseEffect|Immunity|DamageAvoidance$" },
+    { "id": "gems", "label": "Gem levels and supported gems", "match": "GemLevel|SkillLevel|^LocalIncreaseSocketed|^SupportedBy|^DisplaySupported|^DisplaySocketed|^Socketed" },
+    { "id": "rarity", "label": "Item rarity and experience", "match": "^ItemFoundRarityIncrease|^ExperienceIncrease" },
+    { "id": "minions", "label": "Minions", "match": "^Minion" },
+    { "id": "auras", "label": "Auras, charges, curses, totems", "match": "Aura|Reservation|Charge|Curse|Offering|Totem|Trap|Mine|Warcry|Cooldown" },
+    { "id": "damage", "label": "Damage (attacks and spells)", "match": "Damage|Critical|Crit|AttackSpeed|CastSpeed|Accuracy|Penetration|AddedAs|Convert|Projectile|Arrows|Pierce|AreaOfEffect|Impale|Exposure" }
+  ],
+  // Scores for a neutral stat profile (every stat at 50 at its best roll, no combos): about 5% of item level 84 rares.
+  "neutralThresholds": {"AbyssJewel": 123, "Amulet": 136, "Belt": 144, "Body Armour": 140, "Boots": 152, "Bow": 123, "Claw": 121, "Dagger": 131, "Gloves": 147, "Helmet": 146, "Jewel": 171, "One Hand Axe": 125, "One Hand Mace": 130, "One Hand Sword": 118, "Quiver": 133, "Ring": 136, "Rune Dagger": 123, "Sceptre": 122, "Shield": 152, "Staff": 124, "Thrusting One Hand Sword": 116, "Two Hand Axe": 125, "Two Hand Mace": 130, "Two Hand Sword": 123, "Wand": 124, "Warstaff": 142},
+  "neutralMagicThresholds": {"HybridFlask": 97, "LifeFlask": 92, "ManaFlask": 100, "UtilityFlask": 98},
+  "rules": [
+    // ---------------------------------------------------------------- nearly useless
+    { "match": "LifeGainedFromEnemyDeath|ManaGainedFromEnemyDeath|LifeGainPerTarget|ManaGainPerTarget|LifeGainedOnSpellHit|ManaGainedOnSpellHit|LifeGainPerBlindedEnemyHit|GainPerTargetForJewel", "points": 3 },
+    { "match": "LightRadius|StunRecovery|StunThreshold|StunDuration|Knockback|AttributeRequirements|Fishing|Intimidate|Unnerve|CannotBeKnockedBack|AttackerTakesDamage|WarcriesOpenChests|ChanceForDoubleStunDuration|DoubleDamageStunnedRecently", "points": 3 },
+    { "match": "Blind|Maim|Hinder|ChilledGround|ShockedGround|BurningGround|DesecratedGround|ConsecratedGround|Enchantment", "points": 5 },
+    { "match": "^Reduced(Freeze|Burn|Bleed|Poison)Duration$|^ReducedIgniteDurationOnSelf$|^Avoid(Freeze|Ignite|Shock|Stun|BleedAndPoison|ElementalStatusAilments|InterruptionWhileCasting)|ChanceToAvoid(Bleeding|Poison|FreezeAndChill)|AvoidShockForJewel|ReducedShockEffectOnSelf|ChillEffectivenessOnSelf|CurseEffectOnYou|ReducedCurseEffect|ImmunityToBlind|CorruptedBloodImmunity|Remove(Freeze|Ignite|Shock)OnFlaskUse|RemoveBleedingOnWarcry", "points": 12 },
+    { "match": "^(Fire|Cold|Lightning|Physical)DamageAvoidance$|ChanceToAvoidProjectiles", "points": 15 },
+    { "match": "^ChanceTo(Bleed|Ignite|Freeze|Shock|Poison)|^PoisonOnHit$|ChanceToChillAttackersOnBlock|ChanceToShockAttackersOnBlock", "points": 12 },
+    { "match": "Phasing|Onslaugt|Onslaught|UnholyMight|Culling|ArcaneSurge|Elusive|Tailwind|Fortify|Rallying|Enduring|AbyssalCry|DecoyTotem", "points": 20 },
+    { "match": "^(Frenzy|Power|Endurance)ChargeOn|ChargeOnKill|ChargeOnCrit|ChargeOnBlock|EnduranceChargeIfHitRecently|GainEnduranceCharge|GainRandomChargeOnBlock|PowerChargeOnManaSpent|FrenzyChargeOnHit", "points": 20 },
+    { "match": "^SupportedBy|^DisplaySupported|^DisplaySocketed|^Socketed", "points": 22 },
+
+    { "match": "ForJewel$", "points": 10 },
+    { "match": "^Flask", "points": 25 },
+
+    // ---------------------------------------------------------------- life, mana, defences
+    { "match": "^IncreasedLife$|^AbyssJewelLife$", "points": 90 },
+    { "match": "^IncreasedLife$", "classes": "Sword|Axe|Mace|Bow|Claw|Dagger|Staff|Sceptre|Wand", "points": 35 },
+    { "match": "^PercentIncreasedLifeForJewel$|^MaximumLifeIncreasePercent$", "points": 90 },
+    { "match": "^IncreasedMana$|^AbyssJewelMana$", "points": 25 },
+    { "match": "^MaximumManaIncreasePercent|^PercentIncreasedManaForJewel$|ManaPer2Intelligence", "points": 30 },
+    { "match": "^EnergyShield$", "points": 55 },
+    { "match": "^LocalEnergyShield$|^LocalEnergyShieldPercent$|^GlobalEnergyShieldPercent$", "points": 65 },
+    { "match": "^Local(Armour|Evasion|BaseArmour|BaseEvasion|BaseEnergyShield|BaseWard)|^LocalPhysicalDamageReductionRating|^LocalEvasionRating|^LocalWard|^LocalEnergyShieldAndStunRecoveryPercent$", "points": 55 },
+    { "match": "^LocalBase(Armour|EnergyShield|EvasionRating|Ward)AndLife$|^LocalBaseEnergyShieldAndMana$", "points": 65 },
+    { "match": "^(PhysicalDamageReductionRating|EvasionRating|GlobalEvasionRatingPercent|GlobalPhysicalDamageReductionRatingPercent|IncreasedArmourForJewel|IncreasedEvasionForJewel)$", "points": 30 },
+    { "match": "^EnergyShieldForJewel$", "points": 35 },
+    { "match": "^LifeRegeneration$|^LifeRegenerationRate$|^RegenerateLifeOver1Second$|LifeRegenerationRateWhileMoving", "points": 25 },
+    { "match": "^LifeRecoveryRate$|LifeRecoupForJewel|DamageTakenGainedAsLife", "points": 40 },
+    { "match": "^ManaRegeneration$|^AddedManaRegeneration$|^BaseManaRegeneration$|IncreasedManaRegenForJewel|ManaRecoveryRate|ManaRegenerationRateWhileMoving", "points": 25 },
+    { "match": "EnergyShieldRecoveryRate|EnergyShieldRegeneration|EnergyShieldDelay|EnergyShieldRechargeRate|FlatEnergyShieldRegeneration|WardDelayRecovery", "points": 30 },
+    { "match": "MaximumEnergyShieldFromBodyArmour", "points": 40 },
+    { "match": "LifeLeech|ManaLeech|ESLeech|MaximumLifeLeechRate|MaximumEnergyShieldLeechRate|IncreasedLifeLeechRate|^LifeLeechLocalPermyriad$", "points": 25 },
+    { "match": "^(Fire|Cold|Lightning)DamageLifeLeechPermyriad$|^PhysicalDamageLifeLeechPermyriad$|^ChaosDamageLifeLeechPermyriad$", "points": 25 },
+    { "match": "MaximumLifeOnKillPercent|MaximumManaOnKillPercent|MaximumEnergyShieldOnKillPercent|Recover(Life|Mana|EnergyShield)PercentOnBlock", "points": 15 },
+
+    // ---------------------------------------------------------------- resistances, block, suppression
+    { "match": "^(Fire|Cold|Lightning)Resistance$", "points": 55 },
+    { "match": "^AllResistances$|^AllResistancesWithChaos$", "points": 70 },
+    { "match": "^ChaosResistance$", "points": 45 },
+    { "match": "ResistanceForJewel$", "points": 30 },
+    { "match": "^AllResistancesForJewel$", "points": 40 },
+    { "match": "^Maximum(Fire|Cold|Lightning|Chaos)Resist|^MaximumLightningResistance$|^MaximumResistances$|^Maximum(Fire|Cold|Lightning)ResistanceForJewel$", "points": 90 },
+    { "match": "ResistanceCannotBePenetrated|ChaosResistanceWhileUsingFlask", "points": 20 },
+    { "match": "^ChanceToSuppressSpells$|SpellDamageSuppressed", "points": 80 },
+    { "match": "^BlockPercent$|^AdditionalBlock$|^LocalIncreasedBlockPercentage$|SpellBlock|BlockWhileDualWielding|BlockShieldForJewel|BlockStaffForJewel|BlockDualWieldingForJewel|ChanceToBlockIfDamagedRecently|AttackBlockIfBlockedAttackRecently", "points": 35 },
+    { "match": "^MaximumBlockChance$|^MaximumSpellBlockChance$|AdditionalBlockWith5NearbyEnemies|AdditionalBlockChancePerEnduranceChargeUber", "points": 55 },
+    { "match": "ReducedPhysicalDamageTaken|PhysicalAttackDamageTaken|DegenDamageTaken|ReducedExtraDamageFromCrits|ChanceWhenHitForArmourToBeDoubled|PhysicalDamageTakenAs(Fire|Cold|Lightning|Chaos)Uber", "points": 35 },
+
+    // ---------------------------------------------------------------- attributes
+    { "match": "^(Strength|Dexterity|Intelligence)$", "points": 25 },
+    { "match": "^AllAttributes$", "points": 35 },
+    { "match": "^Percentage(Strength|Dexterity|Intelligence)$", "points": 35 },
+    { "match": "^PercentageAllAttributes$", "points": 45 },
+
+    // ---------------------------------------------------------------- movement speed
+    { "match": "^MovementVelocity$", "points": 100 },
+    { "match": "MovementSpeed(IfHitRecently|IfEnemySlainRecently|IfNotDamagedRecently|DuringFlaskEffect)|MovementCannotBeSlowedBelowBase|EvasionRatingWhileMoving|MovementSkills", "points": 20 },
+
+    // ---------------------------------------------------------------- weapons: physical
+    { "match": "^LocalPhysicalDamagePercent$|^LocalPhysicalDamagePercent(Brutality|Ruthless|MeleePhysicalDamage|AddedFireDamage)$", "points": 100 },
+    { "match": "^LocalIncreasedPhysicalDamagePercentAnd", "points": 85 },
+    { "match": "^LocalPhysicalDamage$|^LocalPhysicalDamageTwoHanded$", "points": 100 },
+    { "match": "^LocalArmourPenetration$|LocalChanceToMaimPhysicalDamage|ChanceToIgnoreEnemyArmour", "points": 25 },
+
+    // ---------------------------------------------------------------- weapons: elemental, chaos
+    { "match": "^Local(Fire|Cold|Lightning|Chaos)Damage$|^Local(Fire|Cold|Lightning|Chaos)DamageTwoHand$", "points": 75 },
+    { "match": "^Local(Fire|Cold|Lightning|Chaos)DamagePenetrationHybrid$", "points": 70 },
+    { "match": "^Local(Fire|Cold|Lightning|Chaos|Elemental)Penetration$|^(Fire|Cold|Lightning)ResistancePenetration$|^ElementalPenetration$|DamagePenetratesElementalResistances", "points": 60 },
+    { "match": "^IncreasedWeaponElementalDamagePercent", "points": 70 },
+    { "match": "^(Fire|Cold|Lightning)DamageWeaponPrefix$|^TwoHand(Fire|Cold|Lightning)DamageWeaponPrefix$", "points": 70 },
+
+    // ---------------------------------------------------------------- weapons: speed, critical, accuracy
+    { "match": "^LocalIncreasedAttackSpeed", "points": 90 },
+    { "match": "^LocalCriticalStrikeChance$", "points": 85 },
+    { "match": "^CriticalStrikeMultiplier$", "points": 85 },
+    { "match": "^CriticalStrikeChance$|CriticalStrikeChanceWithBows|CriticalStrikeMultiplierWithBows", "points": 70 },
+    { "match": "^CriticalStrike(Chance|Multiplier)(IfKilledRecently|AgainstPoisonedEnemies|AgainstEnemiesOnFullLife|IfEnemySlainRecently|IfNoCriticalStrikeDealtRecently|IfBlockedRecentlyUber|IfNoCriticalStrikeDealtRecentlyUber)|CritChanceShockedEnemies|CriticalChanceAgainstBlindedEnemies|AdditionalCriticalStrikeChanceWith", "points": 40 },
+    { "match": "^CriticalStrike(Chance|Multiplier)Supported$|CriticalStrikeChanceSpellsSupported|CriticalMultiplierSupportedTwoHanded|CriticalStrikeChanceTwoHanded|CriticalStrikeChanceSpellsTwoHandedPowerCharge", "points": 75 },
+    { "match": "^CritChanceForJewel$|^CritMultiplierForJewel$|CritMultiplierForJewel$|CritChanceForJewel$", "points": 35 },
+    { "match": "^LocalAccuracyRating$|^IncreasedAccuracy$|^IncreasedAccuracyPercent|AccuracyPer2Dexterity|GainAccuracyEqualToStrength|LightRadiusAndAccuracyPercent|AccuracyAndCritsForJewel|IncreasedAccuracyPercentForJewel", "points": 30 },
+    { "match": "^IncreasedAttackSpeed$|^IncreasedAttackSpeedSupported$|IncreasedAttackAndCastSpeedSupported", "points": 60 },
+    { "match": "AttackSpeed(HitRecently|IfEnemyKilledRecently|KilledRecently|WithFortify|DuringFlaskEffect|DoubleDamage|IfCriticalStrikeDealtRecently)|AttackSpeedForJewel|AttackSpeedWhileDualWieldingForJewel|AttackSpeedWithAShieldForJewel|AttackAndCastSpeedForJewel", "points": 30 },
+
+    // ---------------------------------------------------------------- spells
+    { "match": "^WeaponSpellDamage|^TwoHandWeaponSpellDamage", "points": 90 },
+    { "match": "^SpellDamage$|SpellDamagePer|SpellDamageDuringFlaskEffect", "points": 50 },
+    { "match": "^SpellAdded(Fire|Cold|Lightning|Chaos|Physical)Damage", "points": 80 },
+    { "match": "^SpellAdded(Fire|Cold|Lightning|Chaos|Physical)(Suffix|DamageWhile)", "points": 25 },
+    { "match": "^IncreasedCastSpeed", "points": 85 },
+    { "match": "CastSpeed(DuringFlaskEffect|IfEnemyKilledRecently|IfCriticalStrikeDealtRecently|IfMinionKilledRecently)|CastSpeedForJewel|CastSpeedWhileDualWielding|CastSpeedWithA|GemCastSpeedForJewel", "points": 30 },
+    { "match": "^SpellCriticalStrikeChance$", "points": 70 },
+    { "match": "SpellsDoubleDamageChance|SpellsAdditionalUnleashSeal", "points": 50 },
+    { "match": "^(Fire|Cold|Lightning)DamagePercentage(Prefix)?$|^(Fire|Cold|Lightning)DamagePrefix(Fire|Cold|Lightning)Penetration$|^IncreasedChaosDamagePrefix$|^ChaosDamage$", "points": 65 },
+    { "match": "^ElementalDamagePercent$|^ElementalDamagePrefixElementalFocus$|^AllDamage$", "points": 50 },
+    { "match": "SpellDamageForJewel$|ElementalDamage|DamageForJewel$", "points": 20 },
+
+    // ---------------------------------------------------------------- gem levels
+    { "match": "^LocalIncreaseSocketed", "points": 55 },
+    { "match": "^LocalIncreaseSocketed(SupportGemLevel|GemLevel)$", "points": 60 },
+    { "match": "^LocalIncreaseSocketed(ActiveSkill|Support)GemLevel$", "classes": "^Body Armour$", "points": 80 },
+    { "match": "^GlobalSkillGemLevel$|^GlobalIncrease(Chaos|Cold|Fire|Lightning|Physical|Minion)?SpellSkillGemLevel$|^Global(Chaos|Cold|Fire|Lightning|Physical)GemLevel$|^MinionGlobalSkillLevel$", "points": 100 },
+
+    // ---------------------------------------------------------------- damage over time
+    { "match": "DamageOverTimeMultiplier|^Local(Bleed|Poison)DamageOverTimeMultiplier$", "points": 85 },
+    { "match": "^GlobalDamageOverTimeMultiplier", "points": 90 },
+    { "match": "^Faster(Bleed|Ignite|Poison)Damage$|FasterAilmentDamageForJewel|^IncreasedAilment(Duration|EffectOnEnemies)$", "points": 50 },
+    { "match": "BleedDamageAndDuration|BleedOnHitAndDamage|PoisonDamageAndDuration|PoisonOnHitAndDamage|IgniteChanceAndDamage|ShockChanceAndEffect|FreezeChanceAndDuration|PoisonDuration|IgniteDurationSupported|BurnDamagePrefix|(Chaos|Physical)DamageOverTimePrefix|DegenerationDamage", "points": 45 },
+    { "match": "(Bleeding|Burning|Poison)DamageSupported|PoisonDamageWeaponSupported|PoisonDurationWeaponSupported|ChanceTo(Bleed|Poison|Maim)Supported|ShockEffectSupported|ChillEffectSupported", "points": 45 },
+    { "match": "ChanceToFreezeShockIgnite(Proliferation|UnboundAilments)|ChanceTo(Freeze|Shock|Ignite)AddedDamage", "points": 35 },
+
+    // ---------------------------------------------------------------- damage added to attacks (jewellery, gloves, quivers)
+    { "match": "^(Fire|Cold|Lightning|Physical)Damage$", "points": 45 },
+    { "match": "^Added(Fire|Cold|Lightning|Physical|Chaos)Damage(With|If|Per)|^Added(Fire|Cold|Lightning|Physical|Chaos)Suffix$|AddedFireBurningEnemies|GlobalAdded(Fire|Lightning)DamagePer", "points": 25 },
+    { "match": "^PhysicalDamagePercentPrefix$|^MeleeDamage$|^ProjectileAttackDamage$|^DamageWithBowSkills$|^DualWieldingPhysicalDamage$|ExertedAttackDamage", "points": 40 },
+    { "match": "^DamagePer|^IncreasedDamagePerPowerCharge$|DamagePerBlockChance|DamageWhileLeeching|DamageChilledEnemies|ProjectileDamagePerEnemyPierced|IncreaseProjectileAttackDamagePerAccuracy|MeleeDamageDuringFlaskEffect|ProjectileAttackDamageDuringFlaskEffect|DamageIfEnemySlainRecently", "points": 25 },
+
+    // ---------------------------------------------------------------- conversion, "added as"
+    { "match": "^PhysicalAddedAs(Fire|Cold|Lightning)$|^NonChaosAddedAsChaos$|^ElementalDamagePercentAddedAsChaos$|PhysicalDamageAddedAsRandomElement|PhysicalDamageAddedAsExtraFire", "points": 60 },
+    { "match": "^ConvertPhysicalTo|PhysicalDamageConvertedToChaos", "points": 30 },
+    { "match": "(Fire|Cold|Lightning)ExposureOnHit|NearbyEnemy(Chaos|Cold|Fire|Lightning)DamageResistance|NearbyEnemy(Elemental|Physical)DamageTaken|ImpaleEffect", "points": 45 },
+    { "match": "AttackImpaleChance|ImpaleChanceForJewel|ConductivityOnHit|FlammabilityOnHit|FrostbiteOnHit|CurseOnHit", "points": 30 },
+
+    // ---------------------------------------------------------------- projectiles, area
+    { "match": "^AdditionalArrows$", "points": 100 },
+    { "match": "^AdditionalProjectiles$|DeepwaterSwordAdditionalAttackProjectile", "points": 70 },
+    { "match": "^AdditionalPierce$|StrikeSkillsAdditionalTarget", "points": 35 },
+    { "match": "^ProjectileSpeed|IncreasedProjectileSpeedForJewel", "points": 15 },
+    { "match": "^AreaOfEffect$|^AreaOfEffectSupported$|AreaDamageSupported|MeleeWeaponAndUnarmedRange|LocalWeaponRangeUber|MeleeDamageAndMeleeRange", "points": 40 },
+    { "match": "^AreaOfEffect(IfKilledRecently|IfStunnedEnemyRecently|Per)|MeleeWeaponRangeIfKilledRecently", "points": 20 },
+
+    // ---------------------------------------------------------------- charges, auras, curses
+    { "match": "^Maximum(Frenzy|Endurance)Charges$|^IncreasedMaximumPowerCharges$", "points": 70 },
+    { "match": "^Minimum(Frenzy|Endurance|Power)Charges$", "points": 35 },
+    { "match": "ReservationEfficiency$", "points": 55 },
+    { "match": "^ManaReservationEfficiency$|^LifeReservationEfficiency$", "points": 60 },
+    { "match": "AuraEffect$|^IncreasedDamageFromAuras$|OfferingEffect", "points": 50 },
+    { "match": "^AuraEffect$", "points": 60 },
+    { "match": "^(Anger|Wrath|Hatred|Grace|Determination|Discipline|Haste|Clarity|Vitality)Skill$|^GrantsEnvy$|^HeraldOf(Ash|Ice|Thunder)Skill$", "points": 25 },
+    { "match": "^CurseEffectiveness$", "points": 50 },
+    { "match": "^AdditionalCurseOnEnemies$", "points": 70 },
+    { "match": "^AdditionalTotems$", "points": 50 },
+    { "match": "^GlobalCooldownRecovery$", "points": 35 },
+    { "match": "^ItemFoundRarityIncrease", "points": 40 },
+    { "match": "^ExperienceIncrease$", "points": 30 },
+    { "match": "^Warcry(AreaOfEffect|CooldownSpeed|Effect|Speed)$", "points": 30 },
+    { "match": "Totem|Trap|Mine", "points": 35 },
+    { "match": "SingleConflux", "points": 35 },
+
+    // ---------------------------------------------------------------- minions
+    { "match": "^Minion", "points": 30 },
+    { "match": "^MinionDamage|^MinionAdded|MinionDamageForJewel", "points": 60 },
+    { "match": "^MinionDamageOnWeapon", "points": 85 },
+    { "match": "^MinionLife", "points": 45 },
+    { "match": "^MaximumMinionCount$|^MinionGrantsConvocation$", "points": 45 },
+    { "match": "^MinionGlobalSkillLevel$", "points": 100 },
+
+    // ---------------------------------------------------------------- belts and flasks
+    { "match": "^BeltFlask|^BeltIncreasedFlask|^BeltReducedFlaskChargesUsed$|^FlaskChargeOnCrit$", "points": 35 },
+    { "match": "^FlaskEffect$", "points": 60 },
+    { "match": "^FlaskEffectReducedDuration$|^FlaskUtilityIncreasedDuration$", "points": 60 },
+    { "match": "^FlaskIncreasedChargesAdded$|^FlaskChargesUsed$|^FlaskExtraMaxCharges$|^FlaskIncreasedHealingCharges$", "points": 40 },
+    { "match": "^Flask(Full|Partial)InstantRecovery$|^FlaskInstantRecoveryOnLowLife$|^FlaskIncreasedRecovery(Amount|Speed|OnLowLife|ReducedEffect)$|^LocalLifeFlaskAdditionalLifeRecovery$", "points": 35 },
+    { "match": "^FlaskBleed|^FlaskBleedingAndCorruptedBloodImmunityDuringEffect$|^Flask(ChillFreeze|FreezeAndChill)Immunity|^FlaskFreezeAndChillImmunityDuringEffect$", "points": 70 },
+    { "match": "^Flask(Ignite|Shock|Poison|Curse)Immunity|^Flask(Ignite|Shock|Poison)ImmunityDuringEffect$|^LocalFlaskImmuneToMaimAndHinder$", "points": 50 },
+    { "match": "^FlaskBuffMovementSpeedWhileHealing$", "points": 50 },
+
+    { "match": "^(?!Minion).*Taunt", "points": 40 }
+  ],
+  // Combos: when ALL the listed affixes are on the item, it gets these extra points.
+  // Each pattern is a regular expression on "P:Affix" (prefix) / "S:Affix" (suffix) or the name alone.
+  "combos": [
+    { "name": "Physical % + added physical", "classes": "Sword|Axe|Mace|Bow|Claw|Dagger|Staff|Sceptre", "groups": ["^LocalPhysicalDamagePercent|^LocalIncreasedPhysicalDamagePercentAnd", "^LocalPhysicalDamage(TwoHanded)?$"], "points": 60 },
+    { "name": "Added physical + attack speed", "classes": "Sword|Axe|Mace|Bow|Claw|Dagger|Staff|Sceptre", "groups": ["^LocalPhysicalDamage(TwoHanded)?$", "^LocalIncreasedAttackSpeed"], "points": 40 },
+    { "name": "Physical % + attack speed", "classes": "Sword|Axe|Mace|Bow|Claw|Dagger|Staff|Sceptre", "groups": ["^LocalPhysicalDamagePercent|^LocalIncreasedPhysicalDamagePercentAnd", "^LocalIncreasedAttackSpeed"], "points": 30 },
+    { "name": "Added elemental + attack speed", "classes": "Sword|Axe|Mace|Bow|Claw|Dagger|Staff|Sceptre|Wand", "groups": ["^Local(Fire|Cold|Lightning)Damage", "^LocalIncreasedAttackSpeed"], "points": 30 },
+    { "name": "Critical: chance + multiplier", "groups": ["^LocalCriticalStrikeChance$|^CriticalStrikeChance$|^SpellCriticalStrikeChance$", "^CriticalStrikeMultiplier$"], "points": 40 },
+    { "name": "Spell damage + cast speed", "classes": "Wand|Sceptre|Dagger|Staff", "groups": ["^WeaponSpellDamage|^TwoHandWeaponSpellDamage|^SpellAdded", "^IncreasedCastSpeed"], "points": 40 },
+    { "name": "Gem levels + spell damage", "classes": "Wand|Sceptre|Dagger|Staff|Shield", "groups": ["GemLevel$|SpellSkillGemLevel$", "^WeaponSpellDamage|^TwoHandWeaponSpellDamage|^SpellAdded"], "points": 40 },
+    { "name": "Damage over time multiplier + levels", "groups": ["DamageOverTimeMultiplier", "GemLevel$|SpellSkillGemLevel$"], "points": 40 },
+    { "name": "Life + movement speed", "classes": "^Boots$", "groups": ["^IncreasedLife$", "^MovementVelocity$"], "points": 50 },
+    { "name": "Life + suppression", "classes": "Body Armour|Helmet|Gloves|Boots|Shield", "groups": ["^IncreasedLife$", "^ChanceToSuppressSpells$"], "points": 40 },
+    { "name": "Life + maximum resistance", "groups": ["^IncreasedLife$", "^Maximum(Fire|Cold|Lightning|Chaos)Resist|^MaximumResistances$"], "points": 40 },
+    { "name": "Life + all resistances", "classes": "Ring|Amulet|Belt|Body Armour|Helmet|Gloves|Boots|Shield", "groups": ["^IncreasedLife$", "^AllResistances"], "points": 25 },
+    { "name": "Gem levels + critical multiplier", "classes": "^Amulet$", "groups": ["^GlobalSkillGemLevel$|SpellSkillGemLevel$|GemLevel$", "^CriticalStrikeMultiplier$"], "points": 40 },
+    { "name": "Life % + critical multiplier (jewel)", "classes": "Jewel", "groups": ["^PercentIncreasedLifeForJewel$", "CritMultiplierForJewel$"], "points": 30 },
+    { "name": "Arrows + physical", "classes": "^Bow$", "groups": ["^AdditionalArrows$", "^LocalPhysicalDamage|^LocalIncreasedPhysicalDamagePercentAnd"], "points": 40 },
+    { "name": "Effect + duration (flask)", "classes": "Flask", "groups": ["^FlaskEffectReducedDuration$|^FlaskUtilityIncreasedDuration$|^FlaskIncreasedChargesAdded$|^FlaskChargesUsed$", "^FlaskBleed|ImmunityDuringEffect$|^Flask(ChillFreeze|FreezeAndChill)Immunity"], "points": 20 }
+  ]
+}

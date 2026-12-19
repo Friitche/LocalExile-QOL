@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QOL</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 14px/1.4 "Segoe UI", sans-serif; background: #15161a; color: #ddd; display: flex; flex-direction: column; height: 100vh; }
+  #top { flex: none; display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-bottom: 1px solid #333; background: #1b1d23; }
+  #home { font-size: 20px; font-weight: 700; color: #e6c87a; letter-spacing: 1px; text-decoration: none; }
+  #where { display: flex; flex: 1; align-items: center; gap: 14px; }
+  #where a { color: #9ab; text-decoration: none; } #where a:hover { color: #fff; }
+  #where b { font-size: 16px; }
+  #where .switch { margin-left: auto; }
+  [hidden] { display: none !important; }
+  #menu { flex: 1; overflow-y: auto; padding: 28px 32px; }
+  #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; max-width: 1300px; }
+  .card { background: #1e2027; border: 1px solid #353944; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+  .card:hover { border-color: #e6c87a; background: #23262f; }
+  .card.on { border-left: 4px solid #5fd16a; }
+  .card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card h3 { margin: 0; font-size: 17px; } .card h3 a { color: #e6c87a; text-decoration: none; }
+  .card p { margin: 0; color: #bbb; flex: 1; }
+  .card footer { color: #9ab; font-size: 13px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: #aaa; }
+  .switch input { appearance: none; width: 40px; height: 22px; margin: 0; border-radius: 11px; background: #444a58; position: relative; cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch input:checked { background: #3fa54b; } .switch input:checked::after { left: 21px; }
+  .switch input:focus-visible { outline: 2px solid #e6c87a; outline-offset: 2px; }
+  #body { flex: 1; display: flex; min-height: 0; }
+  #options { border: 1px solid #333; border-radius: 4px; padding: 4px 14px 10px; margin: 10px 0 14px; max-width: 900px; }
+  #options .opt { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+  #options .opt > span:first-child { width: 250px; flex: none; }
+  #options select { background: #222; color: #fff; border: 1px solid #444; padding: 3px; max-width: 420px; }
+  #side { width: 230px; overflow-y: auto; border-right: 1px solid #333; padding: 8px; flex: none; }
+  #side input { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 4px; background: #222; color: #ddd; border: 1px solid #444; }
+  .cls { padding: 3px 6px; cursor: pointer; border-radius: 3px; display: flex; justify-content: space-between; }
+  .cls:hover { background: #262830; }
+  .cls.on { background: #2f3a52; color: #fff; }
+  .cls small { color: #888; margin-left: auto; padding-left: 6px; }
+  #presets { border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 8px; }
+  #presets .ptitle { color: #e6c87a; font-weight: 600; margin-bottom: 4px; }
+  #presets select { width: 100%; background: #222; color: #fff; border: 1px solid #444; padding: 3px; }
+  #presets .pbtns { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  #presets .pbtns button { padding: 1px 5px; font-size: 12px; }
+  #side .cls input { width: auto; margin: 0 4px 0 0; padding: 0; vertical-align: -2px; }
+  .cls.off > span { color: #666; text-decoration: line-through; }
+  .used { color: #7ee08a; font-weight: 600; margin-left: 6px; }
+  .cls.custom::after { content: "●"; color: #c9a24a; margin-left: 4px; }
+  #main { flex: 1; overflow-y: auto; padding: 12px 18px; }
+  h1 { font-size: 20px; margin: 0 0 4px; color: #e6c87a; }
+  .help { color: #999; font-size: 12.5px; max-width: 900px; }
+  .bar { display: flex; gap: 16px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  .bar input[type=number] { width: 70px; }
+  input[type=number] { background: #222; color: #fff; border: 1px solid #444; padding: 2px 4px; }
+  button { background: #2b2e37; color: #ddd; border: 1px solid #444; padding: 3px 9px; cursor: pointer; border-radius: 3px; }
+  button:hover { background: #3a3f4c; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 18px; }
+  th { text-align: left; font-weight: 600; color: #aaa; border-bottom: 1px solid #444; padding: 4px 6px; position: sticky; top: 0; background: #15161a; }
+  td { padding: 3px 6px; border-bottom: 1px solid #23252b; vertical-align: middle; }
+  tr:hover td { background: #1c1e24; }
+  td.txt { color: #8888ff; }
+  td.fam { color: #777; font-size: 12px; }
+  td.num { text-align: right; color: #aaa; font-variant-numeric: tabular-nums; }
+  td.pts { white-space: nowrap; }
+  td.pts input[type=range] { width: 110px; vertical-align: middle; }
+  td.pts input[type=number] { width: 52px; }
+  tr.custom td.txt::before { content: "● "; color: #c9a24a; }
+  .p0 { color: #4a4a4a !important; } .p1 { color: #9a9a9a !important; } .p2 { color: #5fd16a !important; } .p3 { color: #5c9dff !important; } .p4 { color: #b77cff !important; } .p5 { color: #ff9a2e !important; font-weight: 600; }
+  h2 { font-size: 15px; margin: 18px 0 4px; color: #ccc; }
+  h2 small { color: #777; font-weight: normal; }
+  details summary { cursor: pointer; color: #b9b9b9; margin: 10px 0 4px; }
+  .combos span { display: inline-block; background: #23262e; border-radius: 3px; padding: 2px 7px; margin: 2px; font-size: 12.5px; }
+  .ok { color: #7ee08a; margin-left: 8px; font-size: 12px; }
+  .q { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%; background: #2f3442; color: #9ab; font-size: 11px; cursor: help; margin-left: 4px; font-weight: normal; }
+  .fgrp { border-bottom: 1px solid #23252b; }
+  .fhead { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+  .fhead .tog { margin: 0; padding: 0 6px; }
+  .fname { font-weight: 600; min-width: 200px; }
+  .fhead small { color: #888; flex: 1; }
+  .fpts { white-space: nowrap; }
+  .fpts input[type=range] { width: 160px; vertical-align: middle; }
+  .fpts input[type=number] { width: 52px; }
+  .fbody { padding: 0 0 8px 28px; }
+</style>
+</head>
+<body>
+<div id="top"><a id="home" href="#">QOL</a><span id="where"></span></div>
+<div id="menu" hidden>
+  <p class="help">Turn on the mods you want, then click one to set it up.</p>
+  <div id="cards"></div>
+</div>
+<div id="body" hidden>
+<div id="side">
+  <div id="presets">
+    <div class="ptitle">Stat profile <span class="q" title="How much each stat matters to a build. New starts from a neutral profile: every stat is worth the same at its best roll (500 armour = 30 energy shield), without combos. Your changes are saved at once in the chosen profile.">?</span></div>
+    <select id="preset"></select>
+    <div class="pbtns"><button id="pNew" title="New neutral profile">New</button><button id="pCopy" title="Save a copy under another name">Copy</button><button id="pRen">Rename</button><button id="pDel">Delete</button></div>
+  </div>
+  <input id="find" placeholder="Find an item type...">
+  <div id="list"></div>
+</div>
+<div id="main">
+  <p class="help">Pick the stats you want. When an item that drops beats the one you're wearing, it drops <b>identified</b> and stands out; the others drop unidentified.</p>
+  <div id="options"></div>
+  <details><summary>How is an item scored?</summary><p class="help">Every stat has an <b>importance</b> (0 to 100+), its points at the <b>best possible roll</b>. A weaker roll is worth much less: at 50% of the maximum, a quarter of the points.
+  An item's score is the sum of its affixes plus the combos. Similar stats are in <b>groups</b> with a single slider; open a group with ▸ to set its stats one by one. Hover the <span class="q">?</span> for help. ● = changed by you.</p></details>
+  <div id="profiles"></div>
+  <div id="view"><p class="help">Pick an item type on the left to choose its stats.</p></div>
+</div>
+</div>
+<script>
+let classes = [], current = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Black: not wanted, grey: barely, green: ok, blue: good, purple: very good, orange: perfect.
+const tone = p => p >= 90 ? 'p5' : p >= 70 ? 'p4' : p >= 50 ? 'p3' : p >= 25 ? 'p2' : p >= 10 ? 'p1' : 'p0';
+const INF = { shaper: 'Shaper', elder: 'Elder', crusader: 'Crusader', redeemer: 'Redeemer', hunter: 'Hunter', warlord: 'Warlord' };
+
+async function get(url) { const r = await fetch(url); return r.json(); }
+async function post(url, body) {
+  await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+async function loadClasses() {
+  classes = await get('/filter/classes');
+  drawList();
+}
+function drawList() {
+  const q = $('#find').value.toLowerCase();
+  const all = `<div class="cls all ${current === ALL ? 'on' : ''}" data-id="${ALL}"><span><b>★ All items</b></span><small>all at once</small></div>`;
+  $('#list').innerHTML = all + classes.filter(c => !q || c.name.toLowerCase().includes(q))
+    .map(c => `<div class="cls ${c.id === current ? 'on' : ''} ${c.custom ? 'custom' : ''} ${c.off ? 'off' : ''}" data-id="${esc(c.id)}">
+      <span><input type="checkbox" ${c.off ? '' : 'checked'} title="Ticked: the filter scores this type. Unticked: it drops as usual."> ${esc(c.name)}</span><small>${c.groups}</small></div>`).join('');
+  document.querySelectorAll('.cls').forEach(e => {
+    e.onclick = () => e.dataset.id === ALL ? openAll() : open(e.dataset.id);
+    const box = e.querySelector('input');
+    if (!box) return;
+    box.onclick = ev => ev.stopPropagation();
+    box.onchange = async () => { await post('/filter/enabled', { class: e.dataset.id, on: box.checked }); refreshList(); };
+  });
+}
+
+const openFams = new Set();
+const ALL = '*all*';
+
+// "All items": every stat group over all the ticked types. A slider sets the group everywhere (its affixes follow it
+// again); inside a group, a slider sets one stat everywhere.
+async function openAll(keep) {
+  if (!keep) openFams.clear();
+  current = ALL;
+  drawList();
+  const d = await get('/filter/all');
+  let html = `<h2>All items</h2>
+    <p class="help">What you set here applies to <b>every item type</b> ticked on the left, in the active stat profile.
+    Open a group (▸) to set a single stat everywhere. Each type keeps its own page for fine tuning.<span id="saved"></span></p>
+    <div class="fams">`;
+  for (const f of d.families) {
+    const val = f.value ?? f.average;
+    const isOpen = openFams.has(f.id);
+    html += `<div class="fgrp" data-fam="${esc(f.id)}">
+      <div class="fhead">
+        <button class="tog">${isOpen ? '▾' : '▸'}</button>
+        <span class="fname ${tone(val)}">${esc(f.label)}</span>${f.help ? q(f.help) : ''}
+        <small>${f.stats.length} stat${f.stats.length > 1 ? 's' : ''} · ${f.classes} item type${f.classes > 1 ? 's' : ''}${f.value == null && f.min !== f.max ? ` · values from ${f.min} to ${f.max}` : ''}</small>
+        <span class="fpts"><input type="range" min="0" max="150" step="5" value="${val}"> <input type="number" min="0" max="1000" value="${val}">
+        <button class="freset" title="Reset this group on every type">↺</button></span>
+      </div>
+      <div class="fbody" ${isOpen ? '' : 'hidden'}><table>
+        <tr><th>Stat</th><th></th><th>Types</th><th>Importance ${q(HELP.imp)}</th><th></th></tr>
+        ${f.stats.map(t => `<tr data-key="${esc(t.key)}" class="${t.custom ? 'custom' : ''}">
+          <td class="txt ${tone(t.average)}">${esc(t.text)}</td>
+          <td class="fam">${t.prefix ? 'prefix' : 'suffix'}</td>
+          <td class="num" title="${t.min !== t.max ? `${t.min} to ${t.max} depending on the type` : ''}">${t.classes}${t.min !== t.max ? ' *' : ''}</td>
+          <td class="pts"><input type="range" min="0" max="150" step="5" value="${t.average}"> <input type="number" min="0" max="1000" value="${t.average}"></td>
+          <td><button title="Follow the group again on every type">↺</button></td></tr>`).join('')}
+      </table></div></div>`;
+  }
+  html += '</div>';
+  $('#view').innerHTML = html;
+  document.querySelectorAll('.fgrp[data-fam]').forEach(div => {
+    const fam = div.dataset.fam, head = div.querySelector('.fhead');
+    const range = head.querySelector('input[type=range]'), n = head.querySelector('input[type=number]');
+    head.querySelector('.tog').onclick = () => { openFams.has(fam) ? openFams.delete(fam) : openFams.add(fam); openAll(true); };
+    const send = async v => { await post('/filter/familyAll', { family: fam, points: v }); saved(); refreshList(); openAll(true); };
+    range.oninput = () => { n.value = range.value; head.querySelector('.fname').className = 'fname ' + tone(+range.value); };
+    range.onchange = () => send(+range.value);
+    n.onchange = () => send(n.value === '' ? null : +n.value);
+    head.querySelector('.freset').onclick = () => send(null);
+    div.querySelectorAll('tr[data-key]').forEach(tr => {
+      const r = tr.querySelector('input[type=range]'), k = tr.querySelector('input[type=number]');
+      const put = async v => { await post('/filter/pointsAll', { family: fam, key: tr.dataset.key, points: v }); saved(); refreshList(); openAll(true); };
+      r.oninput = () => { k.value = r.value; tr.querySelector('td.txt').className = 'txt ' + tone(+r.value); };
+      r.onchange = () => put(+r.value);
+      k.onchange = () => put(k.value === '' ? null : +k.value);
+      tr.querySelector('button').onclick = () => put(null);
+    });
+  });
+}
+const num = x => String(x);
+const q = t => `<span class="q" title="${esc(t)}">?</span>`;
+const HELP = {
+  level: "Item level needed for the best tier of this affix.",
+  freq: "How often the game picks this affix when it rolls a prefix (or suffix) on this item type.",
+  unit: "What 1 of this stat is worth at the best roll: importance divided by its maximum.",
+  imp: "Points at the best roll (100 = what you want most). Black: not wanted, grey: barely, green: ok, blue: good, purple: very good, orange: perfect.",
+  group: "One slider sets the whole group. Open it to set an affix on its own (● = set on its own, it keeps its value).",
+};
+
+async function open(id, keep) {
+  if (!keep) openFams.clear();
+  current = id;
+  drawList();
+  const c = await get('/filter/class?id=' + encodeURIComponent(id));
+  let html = `<h2>${esc(c.name)}</h2>
+    <div class="bar">
+      <label>Fixed score for a rare ${q('The score a rare needs to drop identified. It is used when there is no worn item to compare with (a unique, a weapon type you do not wear) or when you compare with the fixed scores.')}: <input type="number" id="thr" value="${c.threshold}" min="0" max="5000"> points</label>
+      <small class="help">(default ${c.defaultThreshold}; magic items: ${c.magicThreshold})</small>
+      <button id="reset">Reset this item type</button><span id="saved"></span>
+    </div>
+    <div class="bar"><button id="testR">Try 500 rares</button><button id="testM">Try 500 magic items</button>
+      <small class="help">rolled at item level 84 with your settings: how many would reach the fixed score</small></div>
+    <div id="test"></div>`;
+  if (c.combos.length) html += `<div class="combos"><b>Combos</b> (extra points when all are there): ${c.combos.map(x => `<span>${esc(x.name)} +${x.points}</span>`).join('')}</div>`;
+  html += `<h2>Stats ${q(HELP.group)}</h2><div class="fams">`;
+  for (const f of c.families) {
+    const members = c.groups.filter(g => g.family === f.id);
+    if (!members.length) continue;
+    const pts = members.map(g => g.points);
+    const uniform = pts.every(p => p === pts[0]);
+    const val = f.value ?? f.default ?? (uniform ? pts[0] : Math.round(pts.reduce((a, b) => a + b, 0) / pts.length));
+    const freq = members.reduce((n, g) => n + (g.share ?? 0), 0);
+    const own = members.filter(g => g.custom).length;
+    const isOpen = openFams.has(f.id);
+    html += `<div class="fgrp" data-fam="${esc(f.id)}" data-def="${f.default ?? ''}">
+      <div class="fhead">
+        <button class="tog">${isOpen ? '▾' : '▸'}</button>
+        <span class="fname ${tone(val)}">${esc(f.label)}</span>${f.help ? q(f.help) : ''}
+        <small>${members.length} affix${members.length > 1 ? 'es' : ''}${own ? ` · ${own} set on ${own > 1 ? 'their' : 'its'} own ●` : ''}${!uniform && f.value == null && f.default == null ? ' · mixed values' : ''}${freq ? ` · frequency ${num(freq.toFixed(1))}%` : ''}</small>
+        <span class="fpts"><input type="range" min="0" max="150" step="5" value="${val}"> <input type="number" min="0" max="1000" value="${val}">
+        <button class="freset" title="Reset the group and all its affixes">↺</button></span>
+      </div>
+      <div class="fbody" ${isOpen ? '' : 'hidden'}><table>
+        <tr><th>Affix (weakest to best tier)</th><th></th><th>Level ${q(HELP.level)}</th><th>Frequency ${q(HELP.freq)}</th><th>1 of the stat ${q(HELP.unit)}</th><th>Importance ${q(HELP.imp)}</th><th></th></tr>
+        ${members.map(g => `<tr data-key="${esc(g.key)}" data-def="${g.default}" class="${g.custom ? 'custom' : ''}">
+          <td class="txt ${tone(g.points)}" title="${esc(g.type)}">${esc(g.text)}</td>
+          <td class="fam">${g.prefix ? 'prefix' : 'suffix'}</td>
+          <td class="num">${g.bestLevel}</td>
+          <td class="num">${g.share != null ? num(g.share) + '%' : ''}</td>
+          <td class="num unit">${unit(g.points, g.max)}</td>
+          <td class="pts"><input type="range" min="0" max="150" step="5" value="${g.points}"> <input type="number" min="0" max="1000" value="${g.points}"></td>
+          <td><button title="Follow the group again">↺</button></td></tr>`).join('')}
+      </table></div></div>`;
+  }
+  html += '</div>';
+  $('#view').innerHTML = html;
+  $('#thr').onchange = async e => { await post('/filter/threshold', { class: id, threshold: e.target.value === '' ? null : +e.target.value }); saved(); refreshList(); };
+  $('#testR').onclick = () => test(id, 'rare');
+  $('#testM').onclick = () => test(id, 'magic');
+  $('#reset').onclick = async () => { if (confirm('Reset every setting of ' + c.name + '?')) { await post('/filter/reset', { class: id }); refreshList(); open(id); } };
+  document.querySelectorAll('.fgrp[data-fam]').forEach(div => {
+    const fam = div.dataset.fam, head = div.querySelector('.fhead');
+    const range = head.querySelector('input[type=range]'), n = head.querySelector('input[type=number]');
+    head.querySelector('.tog').onclick = () => { openFams.has(fam) ? openFams.delete(fam) : openFams.add(fam); open(id, true); };
+    const send = async (v, members) => { await post('/filter/family', { class: id, family: fam, points: v, members }); saved(); refreshList(); open(id, true); };
+    range.oninput = () => { n.value = range.value; head.querySelector('.fname').className = 'fname ' + tone(+range.value); };
+    range.onchange = () => send(+range.value, false);
+    n.onchange = () => send(n.value === '' ? null : +n.value, false);
+    head.querySelector('.freset').onclick = () => send(null, true);
+  });
+  document.querySelectorAll('tr[data-key]').forEach(tr => {
+    const range = tr.querySelector('input[type=range]'), n = tr.querySelector('input[type=number]');
+    const g = c.groups.find(x => x.key === tr.dataset.key);
+    const send = async v => { await post('/filter/points', { class: id, key: tr.dataset.key, points: v }); saved(); refreshList(); open(id, true); };
+    range.oninput = () => { n.value = range.value; tr.querySelector('td.txt').className = 'txt ' + tone(+range.value); tr.querySelector('td.unit').textContent = unit(+range.value, g.max); };
+    range.onchange = () => send(+range.value);
+    n.onchange = () => send(n.value === '' ? null : +n.value);
+    tr.querySelector('button').onclick = () => send(null);
+  });
+}
+function unit(points, max) {
+  if (!max) return '';
+  const v = points / max;
+  return '= ' + num(v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3));
+}
+async function test(id, rarity) {
+  $('#test').innerHTML = '<p class="help">rolling...</p>';
+  const r = await get('/filter/sample?id=' + encodeURIComponent(id) + '&rarity=' + rarity);
+  const show = (title, x) => !x ? '' : `<div class="combos"><b>${title}: ${x.score} points</b><br>${x.lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>`;
+  $('#test').innerHTML = `<p><b>${r.percent}%</b> reach the score (${r.pass} of ${r.count}). Median ${r.median}; top 10%: ${r.top10}; top 5%: ${r.top5}; top 2%: ${r.top2}.</p>`
+    + (r.best || []).slice(0, 2).map(x => show('Best roll', x)).join('') + show('Just above the score', r.justAbove) + show('Just below', r.justBelow);
+}
+async function refreshList() { classes = await get('/filter/classes'); drawList(); }
+function saved() { const s = $('#saved'); s.className = 'ok'; s.textContent = 'saved'; clearTimeout(s.t); s.t = setTimeout(() => s.textContent = '', 1200); }
+async function loadCharacters() {
+  const r = await get('/filter/characters');
+  $('#profiles').innerHTML = !r.characters.length ? '<p class="help">Your worn gear appears here once you enter an area with a character.</p>'
+    : '<h2>Worn gear <small>read again by itself when you change it</small></h2>' + r.characters.map(p => `<details><summary><b>${esc(p.name)}</b></summary>
+      <div class="combos">${p.scores.map(x => `<span>${esc(x.class)}: worn ${x.worn}, an item needs ${x.threshold}</span>`).join('')}</div>
+      <div class="combos">${p.items.map(x => `<span>${esc(x)}</span>`).join('')}</div></details>`).join('');
+}
+let options = null;
+const choice = (key, list) => `<select data-o="${key}">${list.map(([v, l]) => `<option value="${esc(v)}" ${v === options[key] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+const toggle = key => `<input type="checkbox" data-o="${key}" ${options[key] ? 'checked' : ''}>`;
+async function loadOptions(o) {
+  options = o || await get('/filter/options');
+  const filters = options.filters.map(f => [f, f]), characters = options.characters.map(c => [c, c]);
+  if (!options.lootFilter) filters.unshift(['', 'Choose your filter']);
+  else if (!options.filters.includes(options.lootFilter)) filters.push([options.lootFilter, options.lootFilter + ' (not found)']);
+  if (options.compareWith && options.compareWith !== 'fixed' && !options.characters.includes(options.compareWith)) characters.push([options.compareWith, options.compareWith]);
+  $('#options').innerHTML = `
+    <label class="opt"><span>Your loot filter ${q('The filter you use in game. QOL adds a few rules at the top of it, and takes them out when you turn QOL Filter off or choose another one. The official game reads the same files.')}</span>${choice('lootFilter', filters)}</label>
+    <label class="opt"><span>Items that are not good enough</span>${choice('low', [['dim', 'Small grey text'], ['hide', 'Hidden'], ['keep', 'As in your loot filter']])}</label>
+    <label class="opt"><span>An item has to beat</span>${choice('compareWith', [['', 'what the character I play wears'], ...characters.map(([v, l]) => [v, 'what ' + l + ' wears']), ['fixed', 'the fixed score of its type']])}</label>
+    <label class="opt"><span>By at least ${q('How many points better than your worn item an item has to be.')}</span><input type="number" data-o="margin" value="${options.margin}" min="0" max="200"> points</label>
+    <label class="opt"><span>Uniques drop identified</span>${toggle('uniquesIdentified')}</label>
+    <p class="help">After a change here, reload the filter in game: <b>Options &gt; Game &gt; Item Filter</b>, the button next to its name.</p>`;
+  document.querySelectorAll('[data-o]').forEach(e => e.onchange = async () => {
+    const value = e.type === 'checkbox' ? e.checked : e.type === 'number' ? +e.value : e.value;
+    const r = await fetch('/filter/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.o]: value }) });
+    loadOptions(r.ok ? await r.json() : null); loadCharacters();
+  });
+}
+async function loadPresets(r) {
+  r = r || await get('/filter/presets');
+  $('#preset').innerHTML = r.presets.map(p => `<option value="${esc(p.name)}" ${p.name === r.active ? 'selected' : ''}>${esc(p.name)}${p.neutral ? ' (neutral)' : ''}</option>`).join('');
+}
+async function preset(action, to) {
+  const res = await fetch('/filter/preset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, name: $('#preset').value, to }) });
+  const j = await res.json();
+  if (!res.ok) { alert(j.error || 'error'); return; }
+  await loadPresets(j); refreshList(); if (current === ALL) openAll(); else if (current) open(current); else $('#view').innerHTML = '<p class="help">Pick an item type on the left to choose its stats.</p>';
+}
+$('#preset').onchange = () => preset('use');
+$('#pNew').onclick = () => { const n = prompt('Name of the new profile (every stat neutral):'); if (n) preset('create', n); };
+$('#pCopy').onclick = () => { const n = prompt('Copy "' + $('#preset').value + '" as:'); if (n) preset('copy', n); };
+$('#pRen').onclick = () => { const n = prompt('New name for "' + $('#preset').value + '":', $('#preset').value); if (n && n !== $('#preset').value) preset('rename', n); };
+$('#pDel').onclick = () => { if (confirm('Delete the profile "' + $('#preset').value + '"?')) preset('delete'); };
+$('#find').oninput = drawList;
+
+// ---- the menu and the pages: #filter in the address is the QOL Filter page, nothing is the menu.
+const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } } };
+let mods = [];
+const toggleOf = m => `<label class="switch"><span>${m.enabled ? 'On' : 'Off'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} on or off" ${m.enabled ? 'checked' : ''}></label>`;
+function draw() {
+  const mod = mods.find(m => '#' + m.id === location.hash && pages[m.id]);
+  document.title = mod ? mod.name + ' - QOL' : 'QOL';
+  $('#where').innerHTML = mod ? `<a href="#">\u2039 Menu</a><b>${esc(mod.name)}</b>${toggleOf(mod)}` : '';
+  $('#menu').hidden = !!mod;
+  for (const id in pages) $(pages[id].view).hidden = mod?.id !== id;
+  $('#cards').innerHTML = mods.map(m => `<div class="card ${m.enabled ? 'on' : ''}" data-page="${esc(m.id)}">
+    <header><h3><a href="#${esc(m.id)}">${esc(m.name)}</a></h3>${toggleOf(m)}</header>
+    <p>${esc(m.description)}</p><footer>Settings \u203a</footer></div>`).join('');
+  document.querySelectorAll('.card').forEach(c => c.onclick = e => { if (!e.target.closest('.switch')) location.hash = c.dataset.page; });
+  document.querySelectorAll('[data-mod]').forEach(e => e.onchange = async () => {
+    const r = await fetch('/mods', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: e.dataset.mod, on: e.checked }) });
+    mods = r.ok ? await r.json() : await get('/mods');
+    draw();
+  });
+  return mod;
+}
+function show() { const mod = draw(); if (mod) pages[mod.id].open(); }
+window.onhashchange = show;
+get('/mods').then(m => { mods = m; show(); });
+</script>
+</body>
+</html>

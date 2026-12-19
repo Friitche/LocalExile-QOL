@@ -1,0 +1,12 @@
+{
+  "id": "qolhub",
+  "name": "QOL",
+  "author": "Friitche",
+  "description": "Quality of life, set up on one web page: type /qol in game. First feature: QOL Filter. Pick the stats you want, and when an item beats the one you're wearing, it drops identified.",
+  "version": "1.0.0",
+  "compatibleClientVersions": ["0.9.1-beta"],
+  "kind": "feature",
+  "depends": ["Game"],
+  "leagues": "all",
+  "enabled": true
+}
