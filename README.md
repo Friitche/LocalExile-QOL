@@ -1,11 +1,11 @@
-# QOL
+# QOL Mods
 
 Quality of life for [LocalExile](https://github.com/LocalExile/LocalExile), set up on one web page. One mod, one page:
 each update adds a feature.
 
 ## Use it
 
-1. Install **QOL** from Waypoint's Browse panel.
+1. Install **QOL Mods** from Waypoint's Browse panel.
 2. In game, type `/qol`: the QOL page opens in your browser (`http://127.0.0.1:6136/`).
 3. On the menu, turn on the mods you want, then click one to set it up. Every mod is off until you turn it on.
 

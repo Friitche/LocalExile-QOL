@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>QOL</title>
+<title>QOL Mods</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; font: 14px/1.4 "Segoe UI", sans-serif; background: #15161a; color: #ddd; display: flex; flex-direction: column; height: 100vh; }
@@ -88,7 +88,7 @@
 </style>
 </head>
 <body>
-<div id="top"><a id="home" href="#">QOL</a><span id="where"></span></div>
+<div id="top"><a id="home" href="#">QOL Mods</a><span id="where"></span></div>
 <div id="menu" hidden>
   <p class="help">Turn on the mods you want, then click one to set it up.</p>
   <p class="help" id="hint"></p>
@@ -410,7 +410,7 @@ let mods = [];
 const toggleOf = m => `<label class="switch"><span>${m.enabled ? 'On' : 'Off'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} on or off" ${m.enabled ? 'checked' : ''}></label>`;
 function draw() {
   const mod = mods.find(m => '#' + m.id === location.hash && pages[m.id]);
-  document.title = mod ? mod.name + ' - QOL' : 'QOL';
+  document.title = mod ? mod.name + ' - QOL Mods' : 'QOL Mods';
   $('#where').innerHTML = mod ? `<a href="#">\u2039 Menu</a><b>${esc(mod.name)}</b>${toggleOf(mod)}` : '';
   $('#hint').textContent = hints();
   $('#menu').hidden = !!mod;
