@@ -15,6 +15,8 @@ public interface IQolFeature : IDisposable
     string Name { get; }
     string Description { get; }
     bool Enabled { get; }
+    /// <summary>One sentence for the login message and the menu, or "".</summary>
+    string Hint { get; }
     void Load(IModContext mod);
     void Enable(bool on);
     (int Status, JsonNode Json) Route(string method, string target, string body);
@@ -57,7 +59,7 @@ public sealed class QolMod : IMod, IDisposable
         {
             var p = Program.PlayerOf(player);
             if (_settings.Greeting && _greeted.TryAdd(p.Character, true))
-                await p.Tell("QOL: type /qol to set up your mods. Ctrl + left click an item to see its score.");
+                await p.Tell(string.Join(" ", _features.Select(f => f.Hint).Where(h => h.Length > 0).Prepend("QOL: type /qol to set up your mods.")));
         });
         // Changing area is "left the area"; anything else ends the session, so the next login greets again.
         GameEvents.PlayerLeaving.Add(id, (player, why) =>
@@ -203,7 +205,7 @@ public sealed class QolMod : IMod, IDisposable
             }
             return (200, new JsonArray([.. _features.Select(f => (JsonNode)new JsonObject
             {
-                ["id"] = f.Id, ["name"] = f.Name, ["description"] = f.Description, ["enabled"] = f.Enabled,
+                ["id"] = f.Id, ["name"] = f.Name, ["description"] = f.Description, ["enabled"] = f.Enabled, ["hint"] = f.Hint,
             })]));
         }
         var feature = _features.FirstOrDefault(f => target.StartsWith($"/{f.Id}/", StringComparison.Ordinal));

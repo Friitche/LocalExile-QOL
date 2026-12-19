@@ -30,13 +30,17 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
     /// <summary>What the player chooses on the page. CompareWith: "" the gear of the character who plays, "fixed" the score
     /// of each item type, or a character's name. LootFilter: the loot filter that gets the rules (empty: the one in use in game).</summary>
     public sealed record Choices(bool Enabled = false, string Low = "dim", bool UniquesIdentified = true, int Margin = 3,
-        string CompareWith = "", string LootFilter = "", bool ChatScore = true, bool ClickScore = true);
+        string CompareWith = "", string LootFilter = "", bool ChatScore = true, bool ClickScore = true, ScoreKey? ScoreKey = null);
 
     const int RareThreshold = 150, MagicThreshold = 100;
     const string Fixed = "fixed";
 
     readonly Action<string> _log = log;
     Choices _choices = new();
+    ScoreKeyLink? _link;
+
+    ScoreKey Shortcut => _choices.ScoreKey is { } key && key.Error() is null ? key : ScoreKey.Default;
+    public string Hint => _choices.ClickScore ? Shortcut.Help() : "";
 
     public void Load(IModContext mod)
     {
@@ -47,6 +51,8 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         GameEvents.GroundItemPreparing.Add(mod.Manifest.Id, Prepared);
         GameEvents.PlayerEntered.Add(mod.Manifest.Id, player => { Entered(player); return Task.CompletedTask; });
         GameEvents.Command(mod.Manifest.Id, "score", "/score (the score of the item you hold; or /score <inventory id> <item id>)", TellScore);
+        _link = new(() => { var k = Shortcut; return new(_choices.ClickScore, k.Ctrl, k.Shift, k.Alt, k.Key, k.Mouse); }, _log);
+        _link.Load(mod.Manifest.Id);
         // QOL Item improves an item after it dropped, then asks here again with the result.
         AppDomain.CurrentDomain.SetData("qolfilter.judge", (Func<Player, Item, Item>)Judge);
         _ = Task.Run(() =>
@@ -57,6 +63,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
 
     public void Dispose()
     {
+        _link?.Dispose();
         if (AppDomain.CurrentDomain.GetData("qolfilter.judge") is Delegate d && d.Target == this) AppDomain.CurrentDomain.SetData("qolfilter.judge", null);
     }
 
@@ -591,7 +598,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
 
     static string NameOf(Player player, Item item) => Game.ItemsFor(player).ByHash(item.TypeHash)?.Name ?? "Item";
 
-    /// <summary>/score: the score of the item on the cursor, or of the item with these ids (what Ctrl + left click sends).</summary>
+    /// <summary>/score: the score of the item on the cursor, or of the item with these ids (what the shortcut sends, see ScoreKey).</summary>
     Task TellScore(Player player, string[] args)
     {
         var p = Program.PlayerOf(player);
@@ -728,7 +735,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             return new JsonObject
             {
                 ["low"] = _choices.Low, ["uniquesIdentified"] = _choices.UniquesIdentified, ["margin"] = _choices.Margin,
-                ["chatScore"] = _choices.ChatScore, ["clickScore"] = _choices.ClickScore,
+                ["chatScore"] = _choices.ChatScore, ["clickScore"] = _choices.ClickScore, ["scoreKey"] = Shortcut.Label(), ["hint"] = Hint,
                 ["compareWith"] = _choices.CompareWith, ["lootFilter"] = ChosenFilter(),
                 ["filters"] = new JsonArray([.. LootFilters().Select(f => (JsonNode)f)]),
                 ["characters"] = new JsonArray([.. _profiles.Keys.Order(StringComparer.OrdinalIgnoreCase).Select(c => (JsonNode)c)]),
@@ -752,13 +759,16 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         lock (_gate)
         {
             string low = Text("low", _choices.Low);
+            var key = o["scoreKey"] is { } chosen ? ScoreKey.Parse(chosen) ?? ScoreKey.Default : _choices.ScoreKey;
+            if (o["scoreKey"] is not null && key!.Error() is { } wrong) return (400, new JsonObject { ["error"] = wrong });
             if (low is not ("dim" or "hide" or "keep")) return (400, new JsonObject { ["error"] = "unknown choice" });
             _choices = new(_choices.Enabled, low, Flag("uniquesIdentified", _choices.UniquesIdentified),
                 o["margin"] is JsonValue m && m.TryGetValue(out int margin) ? Math.Clamp(margin, 0, 200) : _choices.Margin,
-                Text("compareWith", _choices.CompareWith), Text("lootFilter", _choices.LootFilter), Flag("chatScore", _choices.ChatScore), Flag("clickScore", _choices.ClickScore));
+                Text("compareWith", _choices.CompareWith), Text("lootFilter", _choices.LootFilter), Flag("chatScore", _choices.ChatScore), Flag("clickScore", _choices.ClickScore), key);
             Save("options.json", _choices);
         }
         WriteFilter();
+        _link?.SendAll();
         return (200, OptionsJson());
     }
 

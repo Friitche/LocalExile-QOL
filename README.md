@@ -16,6 +16,8 @@ The page only opens on the computer that runs the server.
 **Ctrl + left click an item**: its score appears in the chat, for example `Ruby Ring: 187`. The higher, the better.
 
 - It works on your inventory, your worn gear and your stash. The click keeps its normal effect.
+- Want another shortcut? On the QOL Filter page, click the shortcut box and press yours: one key, or Ctrl, Shift or Alt
+  with a key or a mouse button.
 - Good drops write their score in the chat by themselves.
 - It needs the LocalExile Client Extender (LECE): in Waypoint, *Settings > LECE*, then restart the game. Without it, pick up the
   item and type `/score`.
@@ -43,7 +45,7 @@ Good to know:
 
 Your settings are in `data/mods/qolhub/` and are kept when the mod is updated.
 
-Works with LocalExile 0.9.1-beta. The Ctrl + left click part is a small client mod for LECE; everything else runs
+Works with LocalExile 0.9.1-beta. The shortcut is a small client mod for LECE; everything else runs
 on the server.
 
 ## Contributing
@@ -51,7 +53,8 @@ on the server.
 Fixes, ideas and translations are welcome: open an issue, or fork this repository and send a pull request.
 
 - The code is in `Server/`: `Qol.cs` is the page and the menu, and each QOL mod has its own file (`QolFilter.cs`).
-- `Client/` is the Ctrl + left click part (`qolhub.Client.dll`).
+- `Client/` is the shortcut in game (`qolhub.Client.dll`); `ScoreKey.cs` sends it the player's choice, through
+  `ServerBridgeLite.cs` (a file of LECE, do not edit it).
 - `qol.html` is the page, and `defaults.json` holds the default stats and scores of QOL Filter.
 - To try a change, copy `mod.json`, `settings.json`, `defaults.json`, `qol.html` and the files of `Server/` into
   `Mods/Binaries/qolhub/` of your LocalExile. The server loads them by itself.
@@ -60,3 +63,7 @@ Fixes, ideas and translations are welcome: open an issue, or fork this repositor
 ## License
 
 Do whatever you want with it: see [LICENSE](LICENSE) (the Unlicense).
+
+One file is not mine: `Server/ServerBridgeLite.cs` comes from
+[LECE](https://github.com/LocalExile/LocalExile-ClientExtender) and keeps its license, GPL-2.0
+([LICENSE-LECE.txt](LICENSE-LECE.txt)).

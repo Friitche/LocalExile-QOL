@@ -81,6 +81,9 @@
   .fpts { white-space: nowrap; }
   .fpts input[type=range] { width: 160px; vertical-align: middle; }
   .fpts input[type=number] { width: 52px; }
+  .keybox { min-width: 170px; text-align: center; padding: 5px 12px; background: #222; color: #fff; font-weight: 600; user-select: none; }
+  .keybox.wait { border-color: #e6c87a; color: #e6c87a; background: #2b2718; }
+  .keyhelp { color: #9ab; font-size: 12.5px; } .keyhelp.bad { color: #ff8a7a; }
   .fbody { padding: 0 0 8px 28px; }
 </style>
 </head>
@@ -88,7 +91,7 @@
 <div id="top"><a id="home" href="#">QOL</a><span id="where"></span></div>
 <div id="menu" hidden>
   <p class="help">Turn on the mods you want, then click one to set it up.</p>
-  <p class="help">In game, <b>Ctrl + left click an item</b> to see its score in the chat.</p>
+  <p class="help" id="hint"></p>
   <div id="cards"></div>
 </div>
 <div id="body" hidden>
@@ -301,6 +304,61 @@ async function loadCharacters() {
       <div class="combos">${p.items.map(x => `<span>${esc(x)}</span>`).join('')}</div></details>`).join('');
 }
 let options = null;
+
+// ---- the shortcut box: after a click on it, the next key or mouse button is the shortcut. Ctrl, Shift and Alt show at
+// once ("Ctrl + ...") and wait for the other key. Esc, or leaving the window, cancels.
+const MOUSE = [1, 3, 2, 4, 5];
+const KEYS = { ' ': 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', PageUp: 'Page Up', PageDown: 'Page Down', CapsLock: 'Caps Lock' };
+const FIREFOX = { 59: 186, 61: 187, 173: 189 };
+let stopKey = null;
+function keyName(e, code) {
+  if (code >= 48 && code <= 57 || code >= 65 && code <= 90) return String.fromCharCode(code);
+  if (code >= 96 && code <= 105) return 'Num ' + (code - 96);
+  if (code >= 112 && code <= 135) return 'F' + (code - 111);
+  const name = KEYS[e.key] || (e.key === 'Dead' || e.key === 'Unidentified' ? e.code : e.key.length === 1 ? e.key.toUpperCase() : e.key);
+  return e.code.startsWith('Numpad') && name.length === 1 ? 'Num ' + name : name;
+}
+function captureKey() {
+  if (stopKey) return;
+  const box = $('#key'), help = $('#keyHelp'), opts = { capture: true };
+  const say = (text, bad) => { help.textContent = text; help.classList.toggle('bad', !!bad); };
+  const held = e => ({ ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey });
+  const show = e => { const m = held(e); box.textContent = (m.ctrl ? 'Ctrl + ' : '') + (m.shift ? 'Shift + ' : '') + (m.alt ? 'Alt + ' : '') + '...'; };
+  const eat = e => { e.preventDefault(); e.stopPropagation(); };
+  // The shortcut is kept once every key is up, so that nothing of it reaches the page.
+  async function take(e, key) {
+    const r = await fetch('/filter/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scoreKey: { ...held(e), ...key } }) });
+    const j = await r.json();
+    if (!stopKey) return;
+    if (!r.ok) { say(j.error || 'error', true); return; }
+    setTimeout(() => { stopKey?.(); loadOptions(j); refreshHint(); }, 150);
+  }
+  const on = {
+    keydown(e) {
+      eat(e);
+      if (e.repeat) return;
+      if (e.key === 'Escape') { stopKey(); loadOptions(options); return; }
+      show(e);
+      if (['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) { say('Now press the key to use with it.'); return; }
+      const code = FIREFOX[e.keyCode] || e.keyCode;
+      take(e, { key: code, name: keyName(e, code) });
+    },
+    keyup(e) { eat(e); if (['Control', 'Shift', 'Alt'].includes(e.key)) show(e); },
+    mousedown(e) {
+      if (e.button === 0 && !(e.ctrlKey || e.shiftKey || e.altKey) && e.target !== box) { stopKey(); loadOptions(options); return; }
+      eat(e); show(e);
+      take(e, { mouse: MOUSE[e.button] || 0 });
+    },
+    mouseup: eat, click: eat, auxclick: eat, contextmenu: eat,
+    blur(e) { if (e.target === window) { stopKey(); loadOptions(options); } },
+  };
+  for (const t in on) window.addEventListener(t, on[t], opts);
+  stopKey = () => { for (const t in on) window.removeEventListener(t, on[t], opts); stopKey = null; };
+  box.classList.add('wait'); box.textContent = '...';
+  say('Press a key, or hold Ctrl, Shift or Alt and press a key or a mouse button. Esc to cancel.');
+}
+async function refreshHint() { mods = await get('/mods'); $('#hint').textContent = hints(); }
+const hints = () => mods.map(m => m.hint && 'In game: ' + m.hint).filter(Boolean).join(' ');
 const choice = (key, list) => `<select data-o="${key}">${list.map(([v, l]) => `<option value="${esc(v)}" ${v === options[key] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const toggle = key => `<input type="checkbox" data-o="${key}" ${options[key] ? 'checked' : ''}>`;
 async function loadOptions(o) {
@@ -316,12 +374,17 @@ async function loadOptions(o) {
     <label class="opt"><span>By at least ${q('How many points better than your worn item an item has to be.')}</span><input type="number" data-o="margin" value="${options.margin}" min="0" max="200"> points</label>
     <label class="opt"><span>Uniques drop identified</span>${toggle('uniquesIdentified')}</label>
     <label class="opt"><span>Score in the chat when a good item drops</span>${toggle('chatScore')}</label>
-    <label class="opt"><span><b>Ctrl + left click</b> an item in game to see its score ${q('Works on your inventory, your worn gear and your stash. It needs the Client Extender (LECE): Waypoint > Settings > LECE. Without it, hold the item and type /score.')}</span>${toggle('clickScore')}</label>
+    <label class="opt"><span>Shortcut to see an item's score ${q('Works on your inventory, your worn gear and your stash. It needs the Client Extender (LECE): Waypoint > Settings > LECE. Without it, hold the item and type /score.')}</span>${toggle('clickScore')}</label>
+    <div class="opt" ${options.clickScore ? '' : 'hidden'}><span>Your shortcut ${q('One key, or Ctrl, Shift or Alt with a key. Mouse buttons work too. The key keeps its normal effect in game.')}</span>
+      <button id="key" class="keybox">${esc(options.scoreKey)}</button><button id="keyReset" title="Back to Ctrl + left click">↺</button>
+      <span class="keyhelp" id="keyHelp">Click the box, then press your shortcut.</span></div>
     <p class="help">After a change here, reload the filter in game: <b>Options &gt; Game &gt; Item Filter</b>, the button next to its name.</p>`;
+  $('#key').onclick = captureKey;
+  $('#keyReset').onclick = async () => { await post('/filter/options', { scoreKey: { ctrl: true, mouse: 1 } }); loadOptions(); refreshHint(); };
   document.querySelectorAll('[data-o]').forEach(e => e.onchange = async () => {
     const value = e.type === 'checkbox' ? e.checked : e.type === 'number' ? +e.value : e.value;
     const r = await fetch('/filter/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.o]: value }) });
-    loadOptions(r.ok ? await r.json() : null); loadCharacters();
+    loadOptions(r.ok ? await r.json() : null); loadCharacters(); refreshHint();
   });
 }
 async function loadPresets(r) {
@@ -349,6 +412,7 @@ function draw() {
   const mod = mods.find(m => '#' + m.id === location.hash && pages[m.id]);
   document.title = mod ? mod.name + ' - QOL' : 'QOL';
   $('#where').innerHTML = mod ? `<a href="#">\u2039 Menu</a><b>${esc(mod.name)}</b>${toggleOf(mod)}` : '';
+  $('#hint').textContent = hints();
   $('#menu').hidden = !!mod;
   for (const id in pages) $(pages[id].view).hidden = mod?.id !== id;
   $('#cards').innerHTML = mods.map(m => `<div class="card ${m.enabled ? 'on' : ''}" data-page="${esc(m.id)}">
