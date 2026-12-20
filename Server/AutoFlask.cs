@@ -91,7 +91,8 @@ public sealed class AutoFlask(string dataFolder, Action<string> log) : IQolFeatu
         if (watch.Busy || watch.Since < CheckSeconds) return;
         watch.Since = 0;
         if (player.PlayerLife == 0 || player.Paused || player.LeavingArea || player.Closed) return;
-        if (!settings.InTown && Game.InTown(player)) return;
+        // Hideouts (and the other league hubs) are not towns in the world-area table, and are safe areas too.
+        if (!settings.InTown && Game.IsNonCombatHub(player)) return;
         watch.Busy = true;
         try { await UseFlasks(player, watch, settings); }
         finally { watch.Busy = false; }
