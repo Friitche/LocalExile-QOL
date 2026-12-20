@@ -8,7 +8,7 @@ It is not an official release and is not endorsed by the original author, Friitc
 - Fork: https://github.com/maoniufei/LocalExile-QOL
 - Stable source branch: https://github.com/maoniufei/LocalExile-QOL/tree/zh-cn/qolhub
 - Modification date: 2026-12-20
-- Upstream pull request: none was submitted for this work at publication time
+- Upstream pull request: https://github.com/Friitche/LocalExile-QOL/pull/1
 
 ## License
 
