@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>QOL Mods</title>
+<title>QOL 模组</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; font: 14px/1.4 "Segoe UI", sans-serif; background: #15161a; color: #ddd; display: flex; flex-direction: column; height: 100vh; }
@@ -90,33 +90,33 @@
 </style>
 </head>
 <body>
-<div id="top"><a id="home" href="#">QOL Mods</a><span id="where"></span></div>
+<div id="top"><a id="home" href="#">QOL 模组</a><span id="where"></span></div>
 <div id="menu" hidden>
-  <p class="help">Turn on the mods you want, then click one to set it up.</p>
+  <p class="help">开启你需要的模组，然后点击其中一个进行设置。</p>
   <p class="help" id="hint"></p>
   <div id="cards"></div>
 </div>
 <div id="body" hidden>
 <div id="side">
   <div id="presets">
-    <div class="ptitle">Stat profile <span class="q" title="How much each stat matters to a build. New starts from a neutral profile: every stat is worth the same at its best roll (500 armour = 30 energy shield), without combos. Your changes are saved at once in the chosen profile.">?</span></div>
+    <div class="ptitle">属性方案 <span class="q" title="每条属性对一个流派有多重要。新建方案会从中立方案开始：每条属性在最佳掷骰时价值相同（500 护甲 = 30 能量护盾），且不含组合加成。你的更改会立即保存在所选方案中。">?</span></div>
     <select id="preset"></select>
-    <div class="pbtns"><button id="pNew" title="New neutral profile">New</button><button id="pCopy" title="Save a copy under another name">Copy</button><button id="pRen">Rename</button><button id="pDel">Delete</button></div>
+    <div class="pbtns"><button id="pNew" title="新建中立方案">新建</button><button id="pCopy" title="以其他名称保存副本">复制</button><button id="pRen">重命名</button><button id="pDel">删除</button></div>
   </div>
-  <input id="find" placeholder="Find an item type...">
+  <input id="find" placeholder="搜索物品类型……">
   <div id="list"></div>
 </div>
 <div id="main">
-  <p class="help">Pick the stats you want. When an item that drops beats the one you're wearing, it drops <b>identified</b> and stands out; the others drop unidentified.</p>
+  <p class="help">选择你想要的属性。当掉落的物品优于你当前穿戴的装备时，它会以<b>已鉴定</b>状态掉落并突出显示；其余物品则以未鉴定状态掉落。</p>
   <div id="options"></div>
-  <details><summary>How is an item scored?</summary><p class="help">Every stat has an <b>importance</b> (0 to 100+), its points at the <b>best possible roll</b>. A weaker roll is worth much less: at 50% of the maximum, a quarter of the points.
-  An item's score is the sum of its affixes plus the combos. Similar stats are in <b>groups</b> with a single slider; open a group with ▸ to set its stats one by one. Hover the <span class="q">?</span> for help. ● = changed by you.</p></details>
+  <details><summary>物品如何评分？</summary><p class="help">每条属性都有一个<b>重要度</b>（0 到 100 以上），表示它在<b>最佳可能掷骰</b>时能获得的分数。较低的掷骰值分要少得多：达到最大值的 50% 时，只能得到四分之一的分数。
+  物品的评分是其所有词缀分数加上组合加分的总和。相似的属性会归入同一<b>分组</b>，共用一个滑块；点击 ▸ 展开分组后，可逐条设置其中的属性。将鼠标悬停在 <span class="q">?</span> 上可查看帮助。● = 由你更改过。</p></details>
   <div id="profiles"></div>
-  <div id="view"><p class="help">Pick an item type on the left to choose its stats.</p></div>
+  <div id="view"><p class="help">在左侧选择物品类型，即可为其选择属性。</p></div>
 </div>
 </div>
 <div id="flask" class="page" hidden>
-  <p class="help">Drinks your flasks for you, with the normal charges and effects. Changes apply at once. <b>0 means never.</b></p>
+  <p class="help">自动为你使用药剂，消耗正常的充能和效果。更改会立即生效。<b>0 表示从不使用。</b></p>
   <div id="flaskOptions" class="options"></div>
 </div>
 <script>
@@ -125,7 +125,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Black: not wanted, grey: barely, green: ok, blue: good, purple: very good, orange: perfect.
 const tone = p => p >= 90 ? 'p5' : p >= 70 ? 'p4' : p >= 50 ? 'p3' : p >= 25 ? 'p2' : p >= 10 ? 'p1' : 'p0';
-const INF = { shaper: 'Shaper', elder: 'Elder', crusader: 'Crusader', redeemer: 'Redeemer', hunter: 'Hunter', warlord: 'Warlord' };
+const INF = { shaper: '塑界者', elder: '裂界者', crusader: '圣战者', redeemer: '救赎者', hunter: '狩猎者', warlord: '督军' };
 
 async function get(url) { const r = await fetch(url); return r.json(); }
 async function post(url, body) {
@@ -138,10 +138,10 @@ async function loadClasses() {
 }
 function drawList() {
   const q = $('#find').value.toLowerCase();
-  const all = `<div class="cls all ${current === ALL ? 'on' : ''}" data-id="${ALL}"><span><b>★ All items</b></span><small>all at once</small></div>`;
+  const all = `<div class="cls all ${current === ALL ? 'on' : ''}" data-id="${ALL}"><span><b>★ 全部物品</b></span><small>统一设置</small></div>`;
   $('#list').innerHTML = all + classes.filter(c => !q || c.name.toLowerCase().includes(q))
     .map(c => `<div class="cls ${c.id === current ? 'on' : ''} ${c.custom ? 'custom' : ''} ${c.off ? 'off' : ''}" data-id="${esc(c.id)}">
-      <span><input type="checkbox" ${c.off ? '' : 'checked'} title="Ticked: the filter scores this type. Unticked: it drops as usual."> ${esc(c.name)}</span><small>${c.groups}</small></div>`).join('');
+      <span><input type="checkbox" ${c.off ? '' : 'checked'} title="勾选：过滤器会为此类型评分。取消勾选：按正常方式掉落。"> ${esc(c.name)}</span><small>${c.groups}</small></div>`).join('');
   document.querySelectorAll('.cls').forEach(e => {
     e.onclick = () => e.dataset.id === ALL ? openAll() : open(e.dataset.id);
     const box = e.querySelector('input');
@@ -161,9 +161,9 @@ async function openAll(keep) {
   current = ALL;
   drawList();
   const d = await get('/filter/all');
-  let html = `<h2>All items</h2>
-    <p class="help">What you set here applies to <b>every item type</b> ticked on the left, in the active stat profile.
-    Open a group (▸) to set a single stat everywhere. Each type keeps its own page for fine tuning.<span id="saved"></span></p>
+  let html = `<h2>全部物品</h2>
+    <p class="help">此处的设置会应用于左侧所有已勾选的<b>物品类型</b>（使用当前属性方案）。
+    展开分组（▸）可统一设置某条属性。每种类型仍保留独立页面以便微调。<span id="saved"></span></p>
     <div class="fams">`;
   for (const f of d.families) {
     const val = f.value ?? f.average;
@@ -172,18 +172,18 @@ async function openAll(keep) {
       <div class="fhead">
         <button class="tog">${isOpen ? '▾' : '▸'}</button>
         <span class="fname ${tone(val)}">${esc(f.label)}</span>${f.help ? q(f.help) : ''}
-        <small>${f.stats.length} stat${f.stats.length > 1 ? 's' : ''} · ${f.classes} item type${f.classes > 1 ? 's' : ''}${f.value == null && f.min !== f.max ? ` · values from ${f.min} to ${f.max}` : ''}</small>
+        <small>${f.stats.length} 条属性 · ${f.classes} 种物品类型${f.value == null && f.min !== f.max ? ` · 数值 ${f.min} 至 ${f.max}` : ''}</small>
         <span class="fpts"><input type="range" min="0" max="150" step="5" value="${val}"> <input type="number" min="0" max="1000" value="${val}">
-        <button class="freset" title="Reset this group on every type">↺</button></span>
+        <button class="freset" title="在所有类型上重置此分组">↺</button></span>
       </div>
       <div class="fbody" ${isOpen ? '' : 'hidden'}><table>
-        <tr><th>Stat</th><th></th><th>Types</th><th>Importance ${q(HELP.imp)}</th><th></th></tr>
+        <tr><th>属性</th><th></th><th>类型</th><th>重要度 ${q(HELP.imp)}</th><th></th></tr>
         ${f.stats.map(t => `<tr data-key="${esc(t.key)}" class="${t.custom ? 'custom' : ''}">
           <td class="txt ${tone(t.average)}">${esc(t.text)}</td>
-          <td class="fam">${t.prefix ? 'prefix' : 'suffix'}</td>
-          <td class="num" title="${t.min !== t.max ? `${t.min} to ${t.max} depending on the type` : ''}">${t.classes}${t.min !== t.max ? ' *' : ''}</td>
+          <td class="fam">${t.prefix ? '前缀' : '后缀'}</td>
+          <td class="num" title="${t.min !== t.max ? `${t.min} 至 ${t.max}（取决于类型）` : ''}">${t.classes}${t.min !== t.max ? ' *' : ''}</td>
           <td class="pts"><input type="range" min="0" max="150" step="5" value="${t.average}"> <input type="number" min="0" max="1000" value="${t.average}"></td>
-          <td><button title="Follow the group again on every type">↺</button></td></tr>`).join('')}
+          <td><button title="在所有类型上重新跟随分组">↺</button></td></tr>`).join('')}
       </table></div></div>`;
   }
   html += '</div>';
@@ -210,11 +210,11 @@ async function openAll(keep) {
 const num = x => String(x);
 const q = t => `<span class="q" title="${esc(t)}">?</span>`;
 const HELP = {
-  level: "Item level needed for the best tier of this affix.",
-  freq: "How often the game picks this affix when it rolls a prefix (or suffix) on this item type.",
-  unit: "What 1 of this stat is worth at the best roll: importance divided by its maximum.",
-  imp: "Points at the best roll (100 = what you want most). Black: not wanted, grey: barely, green: ok, blue: good, purple: very good, orange: perfect.",
-  group: "One slider sets the whole group. Open it to set an affix on its own (● = set on its own, it keeps its value).",
+  level: "此词缀最高阶级所需的物品等级。",
+  freq: "游戏为此物品类型掷出前缀（或后缀）时，选中该词缀的频率。",
+  unit: "最佳掷骰时该属性每 1 点价值：重要度除以其最大值。",
+  imp: "最佳掷骰时的分数（100 = 你最想要的属性）。黑色：不需要，灰色：几乎不需要，绿色：一般，蓝色：不错，紫色：很好，橙色：完美。",
+  group: "一个滑块即可设置整个分组。展开后可单独设置某条词缀（● = 单独设置，保留其数值）。",
 };
 
 async function open(id, keep) {
@@ -224,15 +224,15 @@ async function open(id, keep) {
   const c = await get('/filter/class?id=' + encodeURIComponent(id));
   let html = `<h2>${esc(c.name)}</h2>
     <div class="bar">
-      <label>Fixed score for a rare ${q('The score a rare needs to drop identified. It is used when there is no worn item to compare with (a unique, a weapon type you do not wear) or when you compare with the fixed scores.')}: <input type="number" id="thr" value="${c.threshold}" min="0" max="5000"> points</label>
-      <small class="help">(default ${c.defaultThreshold}; magic items: ${c.magicThreshold})</small>
-      <button id="reset">Reset this item type</button><span id="saved"></span>
+      <label>稀有物品的固定评分${q('稀有物品需要以已鉴定状态掉落所需达到的评分。当没有可对比的已穿戴物品（传奇物品、未穿戴的武器类型）或选择与固定评分对比时使用。')}：<input type="number" id="thr" value="${c.threshold}" min="0" max="5000"> 分</label>
+      <small class="help">（默认 ${c.defaultThreshold}；魔法物品：${c.magicThreshold}）</small>
+      <button id="reset">重置此物品类型</button><span id="saved"></span>
     </div>
-    <div class="bar"><button id="testR">Try 500 rares</button><button id="testM">Try 500 magic items</button>
-      <small class="help">rolled at item level 84 with your settings: how many would reach the fixed score</small></div>
+    <div class="bar"><button id="testR">试掷 500 件稀有物品</button><button id="testM">试掷 500 件魔法物品</button>
+      <small class="help">按你的设置以物品等级 84 掷出：其中有多少件能达到固定评分</small></div>
     <div id="test"></div>`;
-  if (c.combos.length) html += `<div class="combos"><b>Combos</b> (extra points when all are there): ${c.combos.map(x => `<span>${esc(x.name)} +${x.points}</span>`).join('')}</div>`;
-  html += `<h2>Stats ${q(HELP.group)}</h2><div class="fams">`;
+  if (c.combos.length) html += `<div class="combos"><b>组合</b>（同时具备以下所有条件时额外加分）：${c.combos.map(x => `<span>${esc(x.name)} +${x.points}</span>`).join('')}</div>`;
+  html += `<h2>属性 ${q(HELP.group)}</h2><div class="fams">`;
   for (const f of c.families) {
     const members = c.groups.filter(g => g.family === f.id);
     if (!members.length) continue;
@@ -246,20 +246,20 @@ async function open(id, keep) {
       <div class="fhead">
         <button class="tog">${isOpen ? '▾' : '▸'}</button>
         <span class="fname ${tone(val)}">${esc(f.label)}</span>${f.help ? q(f.help) : ''}
-        <small>${members.length} affix${members.length > 1 ? 'es' : ''}${own ? ` · ${own} set on ${own > 1 ? 'their' : 'its'} own ●` : ''}${!uniform && f.value == null && f.default == null ? ' · mixed values' : ''}${freq ? ` · frequency ${num(freq.toFixed(1))}%` : ''}</small>
+        <small>${members.length} 条词缀${own ? ` · ${own} 条单独设置 ●` : ''}${!uniform && f.value == null && f.default == null ? ' · 数值混合' : ''}${freq ? ` · 出现频率 ${num(freq.toFixed(1))}%` : ''}</small>
         <span class="fpts"><input type="range" min="0" max="150" step="5" value="${val}"> <input type="number" min="0" max="1000" value="${val}">
-        <button class="freset" title="Reset the group and all its affixes">↺</button></span>
+        <button class="freset" title="重置此分组及其所有词缀">↺</button></span>
       </div>
       <div class="fbody" ${isOpen ? '' : 'hidden'}><table>
-        <tr><th>Affix (weakest to best tier)</th><th></th><th>Level ${q(HELP.level)}</th><th>Frequency ${q(HELP.freq)}</th><th>1 of the stat ${q(HELP.unit)}</th><th>Importance ${q(HELP.imp)}</th><th></th></tr>
+        <tr><th>词缀（从最弱到最高阶级）</th><th></th><th>物品等级 ${q(HELP.level)}</th><th>出现频率 ${q(HELP.freq)}</th><th>属性每 1 点价值 ${q(HELP.unit)}</th><th>重要度 ${q(HELP.imp)}</th><th></th></tr>
         ${members.map(g => `<tr data-key="${esc(g.key)}" data-def="${g.default}" class="${g.custom ? 'custom' : ''}">
           <td class="txt ${tone(g.points)}" title="${esc(g.type)}">${esc(g.text)}</td>
-          <td class="fam">${g.prefix ? 'prefix' : 'suffix'}</td>
+          <td class="fam">${g.prefix ? '前缀' : '后缀'}</td>
           <td class="num">${g.bestLevel}</td>
           <td class="num">${g.share != null ? num(g.share) + '%' : ''}</td>
           <td class="num unit">${unit(g.points, g.max)}</td>
           <td class="pts"><input type="range" min="0" max="150" step="5" value="${g.points}"> <input type="number" min="0" max="1000" value="${g.points}"></td>
-          <td><button title="Follow the group again">↺</button></td></tr>`).join('')}
+          <td><button title="重新跟随分组">↺</button></td></tr>`).join('')}
       </table></div></div>`;
   }
   html += '</div>';
@@ -267,7 +267,7 @@ async function open(id, keep) {
   $('#thr').onchange = async e => { await post('/filter/threshold', { class: id, threshold: e.target.value === '' ? null : +e.target.value }); saved(); refreshList(); };
   $('#testR').onclick = () => test(id, 'rare');
   $('#testM').onclick = () => test(id, 'magic');
-  $('#reset').onclick = async () => { if (confirm('Reset every setting of ' + c.name + '?')) { await post('/filter/reset', { class: id }); refreshList(); open(id); } };
+  $('#reset').onclick = async () => { if (confirm('重置 ' + c.name + ' 的所有设置？')) { await post('/filter/reset', { class: id }); refreshList(); open(id); } };
   document.querySelectorAll('.fgrp[data-fam]').forEach(div => {
     const fam = div.dataset.fam, head = div.querySelector('.fhead');
     const range = head.querySelector('input[type=range]'), n = head.querySelector('input[type=number]');
@@ -294,19 +294,19 @@ function unit(points, max) {
   return '= ' + num(v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3));
 }
 async function test(id, rarity) {
-  $('#test').innerHTML = '<p class="help">rolling...</p>';
+  $('#test').innerHTML = '<p class="help">正在试掷……</p>';
   const r = await get('/filter/sample?id=' + encodeURIComponent(id) + '&rarity=' + rarity);
-  const show = (title, x) => !x ? '' : `<div class="combos"><b>${title}: ${x.score} points</b><br>${x.lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>`;
-  $('#test').innerHTML = `<p><b>${r.percent}%</b> reach the score (${r.pass} of ${r.count}). Median ${r.median}; top 10%: ${r.top10}; top 5%: ${r.top5}; top 2%: ${r.top2}.</p>`
-    + (r.best || []).slice(0, 2).map(x => show('Best roll', x)).join('') + show('Just above the score', r.justAbove) + show('Just below', r.justBelow);
+  const show = (title, x) => !x ? '' : `<div class="combos"><b>${title}：${x.score} 分</b><br>${x.lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>`;
+  $('#test').innerHTML = `<p><b>${r.percent}%</b> reach the score （${r.count} 件中有 ${r.pass} 件）。中位数 ${r.median}；前 10%：${r.top10}；前 5%：${r.top5}；前 2%：${r.top2}。</p>`
+    + (r.best || []).slice(0, 2).map(x => show('最佳掷骰', x)).join('') + show('刚好高于评分', r.justAbove) + show('刚好低于评分', r.justBelow);
 }
 async function refreshList() { classes = await get('/filter/classes'); drawList(); }
-function saved() { const s = $('#saved'); s.className = 'ok'; s.textContent = 'saved'; clearTimeout(s.t); s.t = setTimeout(() => s.textContent = '', 1200); }
+function saved() { const s = $('#saved'); s.className = 'ok'; s.textContent = '已保存'; clearTimeout(s.t); s.t = setTimeout(() => s.textContent = '', 1200); }
 async function loadCharacters() {
   const r = await get('/filter/characters');
-  $('#profiles').innerHTML = !r.characters.length ? '<p class="help">Your worn gear appears here once you enter an area with a character.</p>'
-    : '<h2>Worn gear <small>read again by itself when you change it</small></h2>' + r.characters.map(p => `<details><summary><b>${esc(p.name)}</b></summary>
-      <div class="combos">${p.scores.map(x => `<span>${esc(x.class)}: worn ${x.worn}, an item needs ${x.threshold}</span>`).join('')}</div>
+  $('#profiles').innerHTML = !r.characters.length ? '<p class="help">使用角色进入区域后，你穿戴的装备会显示在这里。</p>'
+    : '<h2>已穿戴装备 <small>更换后会自动重新读取</small></h2>' + r.characters.map(p => `<details><summary><b>${esc(p.name)}</b></summary>
+      <div class="combos">${p.scores.map(x => `<span>${esc(x.class)}：已穿戴评分 ${x.worn}，新物品需要 ${x.threshold} 分</span>`).join('')}</div>
       <div class="combos">${p.items.map(x => `<span>${esc(x)}</span>`).join('')}</div></details>`).join('');
 }
 let options = null;
@@ -336,7 +336,7 @@ function captureKey() {
     const r = await fetch('/filter/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scoreKey: { ...held(e), ...key } }) });
     const j = await r.json();
     if (!stopKey) return;
-    if (!r.ok) { say(j.error || 'error', true); return; }
+    if (!r.ok) { say(j.error || '出错了', true); return; }
     setTimeout(() => { stopKey?.(); loadOptions(j); refreshHint(); }, 150);
   }
   const on = {
@@ -345,7 +345,7 @@ function captureKey() {
       if (e.repeat) return;
       if (e.key === 'Escape') { stopKey(); loadOptions(options); return; }
       show(e);
-      if (['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) { say('Now press the key to use with it.'); return; }
+      if (['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) { say('现在请按下要搭配的按键。'); return; }
       const code = FIREFOX[e.keyCode] || e.keyCode;
       take(e, { key: code, name: keyName(e, code) });
     },
@@ -361,30 +361,30 @@ function captureKey() {
   for (const t in on) window.addEventListener(t, on[t], opts);
   stopKey = () => { for (const t in on) window.removeEventListener(t, on[t], opts); stopKey = null; };
   box.classList.add('wait'); box.textContent = '...';
-  say('Press a key, or hold Ctrl, Shift or Alt and press a key or a mouse button. Esc to cancel.');
+  say('按下一个按键，或按住 Ctrl、Shift、Alt 再按一个按键或鼠标按钮。按 Esc 取消。');
 }
 async function refreshHint() { mods = await get('/mods'); $('#hint').textContent = hints(); }
-const hints = () => mods.map(m => m.hint && 'In game: ' + m.hint).filter(Boolean).join(' ');
+const hints = () => mods.map(m => m.hint && '游戏内：' + m.hint).filter(Boolean).join(' ');
 const choice = (key, list) => `<select data-o="${key}">${list.map(([v, l]) => `<option value="${esc(v)}" ${v === options[key] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const toggle = key => `<input type="checkbox" data-o="${key}" ${options[key] ? 'checked' : ''}>`;
 async function loadOptions(o) {
   options = o || await get('/filter/options');
   const filters = options.filters.map(f => [f, f]), characters = options.characters.map(c => [c, c]);
-  if (!options.lootFilter) filters.unshift(['', 'Choose your filter']);
-  else if (!options.filters.includes(options.lootFilter)) filters.push([options.lootFilter, options.lootFilter + ' (not found)']);
+  if (!options.lootFilter) filters.unshift(['', '选择你的过滤器']);
+  else if (!options.filters.includes(options.lootFilter)) filters.push([options.lootFilter, options.lootFilter + '（未找到）']);
   if (options.compareWith && options.compareWith !== 'fixed' && !options.characters.includes(options.compareWith)) characters.push([options.compareWith, options.compareWith]);
   $('#options').innerHTML = `
-    <label class="opt"><span>Your loot filter ${q('The filter you use in game. QOL adds a few rules at the top of it, and takes them out when you turn QOL Filter off or choose another one. The official game reads the same files.')}</span>${choice('lootFilter', filters)}</label>
-    <label class="opt"><span>Items that are not good enough</span>${choice('low', [['dim', 'Small grey text'], ['hide', 'Hidden'], ['keep', 'As in your loot filter']])}</label>
-    <label class="opt"><span>An item has to beat</span>${choice('compareWith', [['', 'what the character I play wears'], ...characters.map(([v, l]) => [v, 'what ' + l + ' wears']), ['fixed', 'the fixed score of its type']])}</label>
-    <label class="opt"><span>By at least ${q('How many points better than your worn item an item has to be.')}</span><input type="number" data-o="margin" value="${options.margin}" min="0" max="200"> points</label>
-    <label class="opt"><span>Uniques drop identified</span>${toggle('uniquesIdentified')}</label>
-    <label class="opt"><span>Score in the chat when a good item drops</span>${toggle('chatScore')}</label>
-    <label class="opt"><span>Shortcut to see an item's score ${q('Works on your inventory, your worn gear and your stash. It needs the Client Extender (LECE): Waypoint > Settings > LECE. Without it, hold the item and type /score.')}</span>${toggle('clickScore')}</label>
-    <div class="opt" ${options.clickScore ? '' : 'hidden'}><span>Your shortcut ${q('One key, or Ctrl, Shift or Alt with a key. Mouse buttons work too. The key keeps its normal effect in game.')}</span>
-      <button id="key" class="keybox">${esc(options.scoreKey)}</button><button id="keyReset" title="Back to Ctrl + left click">↺</button>
-      <span class="keyhelp" id="keyHelp">Click the box, then press your shortcut.</span></div>
-    <p class="help">After a change here, reload the filter in game: <b>Options &gt; Game &gt; Item Filter</b>, the button next to its name.</p>`;
+    <label class="opt"><span>你的物品过滤器 ${q('你在游戏中使用的过滤器。QOL 过滤器会在其顶部添加几条规则；关闭 QOL 过滤器或选择其他过滤器时，会将这些规则移除。官方游戏也读取相同的文件。')}</span>${choice('lootFilter', filters)}</label>
+    <label class="opt"><span>不够好的物品</span>${choice('low', [['dim', '小号灰色文字'], ['hide', '隐藏'], ['keep', '与你的物品过滤器一致']])}</label>
+    <label class="opt"><span>物品需要优于</span>${choice('compareWith', [['', '我当前游玩角色穿戴的装备'], ...characters.map(([v, l]) => [v, l + ' 穿戴的装备']), ['fixed', '该类型的固定评分']])}</label>
+    <label class="opt"><span>至少高出 ${q('物品要比你已穿戴的装备高出多少分。')}</span><input type="number" data-o="margin" value="${options.margin}" min="0" max="200"> 分</label>
+    <label class="opt"><span>传奇物品以已鉴定状态掉落</span>${toggle('uniquesIdentified')}</label>
+    <label class="opt"><span>掉落优秀物品时在聊天中显示评分</span>${toggle('chatScore')}</label>
+    <label class="opt"><span>查看物品评分的快捷键 ${q('适用于背包、已穿戴装备和仓库。需要客户端扩展（LECE）：在 Waypoint 中依次打开“设置 > LECE”。未启用时，拿起物品并输入 /score。')}</span>${toggle('clickScore')}</label>
+    <div class="opt" ${options.clickScore ? '' : 'hidden'}><span>你的快捷键 ${q('可以设置单个按键，或 Ctrl、Shift、Alt 加一个按键。鼠标按钮同样可用。该按键在游戏中的原有功能不受影响。')}</span>
+      <button id="key" class="keybox">${esc(options.scoreKey)}</button><button id="keyReset" title="恢复为 Ctrl + 鼠标左键">↺</button>
+      <span class="keyhelp" id="keyHelp">点击此框，然后按下你的快捷键。</span></div>
+    <p class="help">在此处更改后，请在游戏内重新加载过滤器：<b>选项 &gt; 游戏 &gt; 物品过滤器</b>，即物品过滤器名称旁的按钮。</p>`;
   $('#key').onclick = captureKey;
   $('#keyReset').onclick = async () => { await post('/filter/options', { scoreKey: { ctrl: true, mouse: 1 } }); loadOptions(); refreshHint(); };
   document.querySelectorAll('[data-o]').forEach(e => e.onchange = async () => {
@@ -396,33 +396,33 @@ async function loadOptions(o) {
 }
 async function loadPresets(r) {
   r = r || await get('/filter/presets');
-  $('#preset').innerHTML = r.presets.map(p => `<option value="${esc(p.name)}" ${p.name === r.active ? 'selected' : ''}>${esc(p.name)}${p.neutral ? ' (neutral)' : ''}</option>`).join('');
+  $('#preset').innerHTML = r.presets.map(p => `<option value="${esc(p.name)}" ${p.name === r.active ? 'selected' : ''}>${esc(p.name)}${p.neutral ? '（中立）' : ''}</option>`).join('');
 }
 async function preset(action, to) {
   const res = await fetch('/filter/preset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, name: $('#preset').value, to }) });
   const j = await res.json();
-  if (!res.ok) { alert(j.error || 'error'); return; }
-  await loadPresets(j); refreshList(); if (current === ALL) openAll(); else if (current) open(current); else $('#view').innerHTML = '<p class="help">Pick an item type on the left to choose its stats.</p>';
+  if (!res.ok) { alert(j.error || '出错了'); return; }
+  await loadPresets(j); refreshList(); if (current === ALL) openAll(); else if (current) open(current); else $('#view').innerHTML = '<p class="help">在左侧选择物品类型，即可为其选择属性。</p>';
 }
 $('#preset').onchange = () => preset('use');
-$('#pNew').onclick = () => { const n = prompt('Name of the new profile (every stat neutral):'); if (n) preset('create', n); };
-$('#pCopy').onclick = () => { const n = prompt('Copy "' + $('#preset').value + '" as:'); if (n) preset('copy', n); };
-$('#pRen').onclick = () => { const n = prompt('New name for "' + $('#preset').value + '":', $('#preset').value); if (n && n !== $('#preset').value) preset('rename', n); };
-$('#pDel').onclick = () => { if (confirm('Delete the profile "' + $('#preset').value + '"?')) preset('delete'); };
+$('#pNew').onclick = () => { const n = prompt('新属性方案的名称（所有属性中立）：'); if (n) preset('create', n); };
+$('#pCopy').onclick = () => { const n = prompt('将“' + $('#preset').value + '”复制为：'); if (n) preset('copy', n); };
+$('#pRen').onclick = () => { const n = prompt('“' + $('#preset').value + '”的新名称：', $('#preset').value); if (n && n !== $('#preset').value) preset('rename', n); };
+$('#pDel').onclick = () => { if (confirm('确定删除属性方案“' + $('#preset').value + '”吗？')) preset('delete'); };
 $('#find').oninput = drawList;
 
 // ---- Auto Flask. An emptied box is not a 0: it goes back to its value.
 async function loadFlask(o) {
   const f = o || await get('/autoflask/options');
-  const number = (key, max, unit) => `<input type="number" data-f="${key}" value="${f[key]}" min="0" max="${max}"> ${unit}${f[key] === 0 ? ' <b class="never">never</b>' : ''}`;
+  const number = (key, max, unit) => `<input type="number" data-f="${key}" value="${f[key]}" min="0" max="${max}"> ${unit}${f[key] === 0 ? ' <b class="never">从不</b>' : ''}`;
   const tick = key => `<input type="checkbox" data-f="${key}" ${f[key] ? 'checked' : ''}>`;
   $('#flaskOptions').innerHTML = `
-    <label class="opt"><span>Life flask when life is under</span>${number('lifePercent', 100, '%')}</label>
-    <label class="opt"><span>Mana flask when mana is under</span>${number('manaPercent', 100, '%')}</label>
-    <label class="opt"><span>Utility flasks in combat</span>${tick('utility')}</label>
-    <label class="opt"><span>Combat: an enemy closer than ${q('For utility flasks, except Quicksilver. 10 is about one metre; 60 is most of the screen.')}</span>${number('enemyRadius', 200, '')}</label>
-    <label class="opt"><span>Quicksilver while you move</span>${tick('quicksilver')}</label>
-    <label class="opt"><span>In town and hideout too</span>${tick('inTown')}</label>`;
+    <label class="opt"><span>生命药剂：生命低于</span>${number('lifePercent', 100, '%')}</label>
+    <label class="opt"><span>魔力药剂：魔力低于</span>${number('manaPercent', 100, '%')}</label>
+    <label class="opt"><span>战斗中自动使用功能药剂</span>${tick('utility')}</label>
+    <label class="opt"><span>战斗：敌人距离小于 ${q('适用于功能药剂（水银药剂除外）。10 约为一米；60 约为大半个屏幕。')}</span>${number('enemyRadius', 200, '')}</label>
+    <label class="opt"><span>移动时使用水银药剂</span>${tick('quicksilver')}</label>
+    <label class="opt"><span>城镇与藏身处中也使用</span>${tick('inTown')}</label>`;
   document.querySelectorAll('[data-f]').forEach(e => e.onchange = async () => {
     if (e.type === 'number' && e.value === '') { loadFlask(f); return; }
     const r = await fetch('/autoflask/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.f]: e.type === 'checkbox' ? e.checked : Math.round(+e.value) }) });
@@ -433,17 +433,17 @@ async function loadFlask(o) {
 // ---- the menu and the pages: #filter in the address is the QOL Filter page, nothing is the menu.
 const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } }, autoflask: { view: '#flask', open() { loadFlask(); } } };
 let mods = [];
-const toggleOf = m => `<label class="switch"><span>${m.enabled ? 'On' : 'Off'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} on or off" ${m.enabled ? 'checked' : ''}></label>`;
+const toggleOf = m => `<label class="switch"><span>${m.enabled ? '开启' : '关闭'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} 开关" ${m.enabled ? 'checked' : ''}></label>`;
 function draw() {
   const mod = mods.find(m => '#' + m.id === location.hash && pages[m.id]);
-  document.title = mod ? mod.name + ' - QOL Mods' : 'QOL Mods';
-  $('#where').innerHTML = mod ? `<a href="#">\u2039 Menu</a><b>${esc(mod.name)}</b>${toggleOf(mod)}` : '';
+  document.title = mod ? mod.name + ' - QOL 模组' : 'QOL 模组';
+  $('#where').innerHTML = mod ? `<a href="#">\u2039 返回菜单</a><b>${esc(mod.name)}</b>${toggleOf(mod)}` : '';
   $('#hint').textContent = hints();
   $('#menu').hidden = !!mod;
   for (const id in pages) $(pages[id].view).hidden = mod?.id !== id;
   $('#cards').innerHTML = mods.map(m => `<div class="card ${m.enabled ? 'on' : ''}" data-page="${esc(m.id)}">
     <header><h3><a href="#${esc(m.id)}">${esc(m.name)}</a></h3>${toggleOf(m)}</header>
-    <p>${esc(m.description)}</p><footer>Settings \u203a</footer></div>`).join('');
+    <p>${esc(m.description)}</p><footer>设置 \u203a</footer></div>`).join('');
   document.querySelectorAll('.card').forEach(c => c.onclick = e => { if (!e.target.closest('.switch')) location.hash = c.dataset.page; });
   document.querySelectorAll('[data-mod]').forEach(e => e.onchange = async () => {
     const r = await fetch('/mods', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: e.dataset.mod, on: e.checked }) });

@@ -4,23 +4,23 @@
     "greeting": {
       "type": "bool",
       "default": true,
-      "label": "Login message",
-      "description": "One chat line when you log in, to remind you of /qolmod. Everything else is set on the QOL page."
+      "label": "登录提示",
+      "description": "登录时在聊天中显示一行提示，提醒你使用 /qolmod。其余设置均在 QOL 页面中配置。"
     },
     "port": {
       "type": "integer",
       "default": 6136,
       "min": 1024,
       "max": 65535,
-      "label": "Port of the QOL page",
-      "description": "Change it only if another program already uses this port.",
+      "label": "QOL 页面端口",
+      "description": "仅当其他程序已占用此端口时才需要更改。",
       "advanced": true
     },
     "filterFolder": {
       "type": "text",
       "default": "",
-      "label": "Loot filter folder",
-      "description": "Empty: Documents\\My Games\\Path of Exile and its LocalExile folder.",
+      "label": "物品过滤器文件夹",
+      "description": "留空：Documents\\My Games\\Path of Exile 及其 LocalExile 文件夹。",
       "advanced": true
     }
   }

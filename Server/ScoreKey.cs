@@ -9,21 +9,21 @@ using LocalExile.Client.ServerBridge.Lite;
 public sealed record ScoreKey(bool Ctrl = false, bool Shift = false, bool Alt = false, int Key = 0, int Mouse = 0, string Name = "")
 {
     public static readonly ScoreKey Default = new(Ctrl: true, Mouse: 1);
-    static readonly string[] Buttons = ["", "left click", "right click", "middle click", "mouse button 4", "mouse button 5"];
+    static readonly string[] Buttons = ["", "鼠标左键", "鼠标右键", "鼠标中键", "鼠标侧键 4", "鼠标侧键 5"];
 
     /// <summary>For example "Ctrl + left click" or "Alt + G".</summary>
     public string Label() => (Ctrl ? "Ctrl + " : "") + (Shift ? "Shift + " : "") + (Alt ? "Alt + " : "") + (Mouse > 0 ? Buttons[Mouse] : Name);
 
     /// <summary>The shortcut in a sentence, for the chat and the page.</summary>
-    public string Help() => Mouse > 0 ? $"{Label()} an item to see its score." : $"Point at an item and press {Label()} to see its score.";
+    public string Help() => Mouse > 0 ? $"用 {Label()}点击物品即可查看评分。" : $"将鼠标悬停在物品上，按 {Label()} 即可查看评分。";
 
     /// <summary>What is wrong with it, or null. A bare left or right click is how the game is played, and Ctrl, Shift and Alt
     /// only count together with another key.</summary>
     public string? Error() =>
-        Mouse is < 0 or > 5 || Key is < 0 or > 254 || (Mouse > 0) == (Key > 0) || Key is 16 or 17 or 18 or (>= 160 and <= 165) ? "Add a key or a mouse button."
-        : Mouse is 1 or 2 && !(Ctrl || Shift || Alt) ? "A left or right click needs Ctrl, Shift or Alt with it."
-        : Key is 13 or 27 or 91 or 92 ? "This key is already taken by the game or Windows."
-        : Key > 0 && (Name.Length is 0 or > 20 || Name.Any(char.IsControl)) ? "Unknown key." : null;
+        Mouse is < 0 or > 5 || Key is < 0 or > 254 || (Mouse > 0) == (Key > 0) || Key is 16 or 17 or 18 or (>= 160 and <= 165) ? "请添加一个按键或鼠标按钮。"
+        : Mouse is 1 or 2 && !(Ctrl || Shift || Alt) ? "左键或右键需要搭配 Ctrl、Shift 或 Alt。"
+        : Key is 13 or 27 or 91 or 92 ? "此按键已被游戏或 Windows 占用。"
+        : Key > 0 && (Name.Length is 0 or > 20 || Name.Any(char.IsControl)) ? "未知按键。" : null;
 
     public static ScoreKey? Parse(JsonNode? node)
     {
