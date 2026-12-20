@@ -7,6 +7,12 @@
       "label": "登录提示",
       "description": "登录时在聊天中显示一行提示，提醒你使用 /qolmod。其余设置均在 QOL 页面中配置。"
     },
+    "showHudButton": {
+      "type": "bool",
+      "default": true,
+      "label": "显示游戏内按钮",
+      "description": "在游戏画面左下方显示“QOL 模组”按钮；关闭后仍可使用 /qolmod 命令打开 QOL 页面。"
+    },
     "port": {
       "type": "integer",
       "default": 6136,
