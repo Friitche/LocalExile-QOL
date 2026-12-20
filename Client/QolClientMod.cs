@@ -315,12 +315,14 @@ public sealed class QolClientMod : IClientMod
         {
             if (_hudFrame is not { Visible: true } frame) return false;
             // Mouse input is in overlay screen pixels; the native Rect is in HUD UI units.
+            // The HUD scales uniformly to the 1600-high UI height, so both axes use the
+            // height ratio. Scaling x by DisplayWidth instead shifted the hit area right.
             OverlayState display = _ctx?.Game.Overlay.GetState() ?? OverlayState.Empty;
-            if (display.DisplayWidth > 0f && display.DisplayHeight > 0f
-                && _hudLayoutWidth > 0f && _hudLayoutHeight > 0f)
+            if (display.DisplayWidth > 0f && display.DisplayHeight > 0f && _hudLayoutHeight > 0f)
             {
-                x *= _hudLayoutWidth / display.DisplayWidth;
-                y *= _hudLayoutHeight / display.DisplayHeight;
+                float uiScale = _hudLayoutHeight / display.DisplayHeight;
+                x *= uiScale;
+                y *= uiScale;
             }
             UiRect rect = _hudButton?.Rect ?? frame.Rect;
             return x >= rect.X && x <= rect.X + rect.Width && y >= rect.Y && y <= rect.Y + rect.Height;
