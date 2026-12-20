@@ -25,7 +25,7 @@ The page only opens on the computer that runs the server.
 
 ## QOL Filter
 
-The concept is simple: if an item on the ground is identified, it means that, stat by stat, it is superior to the piece you have equipped.
+The concept is simple: if an item on the ground is identified, it means that, overall, it is superior to the piece you have equipped.
 
 By default, every stat carries the same weight. You can adjust the value of each one to suit your build.
 
