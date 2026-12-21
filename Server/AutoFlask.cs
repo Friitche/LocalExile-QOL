@@ -24,8 +24,8 @@ public sealed class AutoFlask(string dataFolder, Action<string> log) : IQolFeatu
     sealed class Watch { public double Since; public bool Busy; public double LifeUntil, ManaUntil, LifeRecovering; }
 
     public string Id => "autoflask";
-    public string Name => "QOL Flask";
-    public string Description => "Drinks your flasks for you: life and mana when they get low, the others in combat or on the move.";
+    public string Name => "QOL 药剂";
+    public string Description => "自动为你使用药剂：生命和魔力较低时使用生命药剂和魔力药剂，其余药剂在战斗中或移动时使用。";
     public bool Enabled => settings.Enabled;
     public string Hint => "";
 
@@ -61,10 +61,10 @@ public sealed class AutoFlask(string dataFolder, Action<string> log) : IQolFeatu
 
     public (int Status, JsonNode Json) Route(string method, string target, string body)
     {
-        if (target != "/options") return (404, new JsonObject { ["error"] = "not found" });
+        if (target != "/options") return (404, new JsonObject { ["error"] = "未找到" });
         if (method == "POST")
         {
-            if (JsonNode.Parse(body) is not JsonObject o) return (400, new JsonObject { ["error"] = "not understood" });
+            if (JsonNode.Parse(body) is not JsonObject o) return (400, new JsonObject { ["error"] = "无法理解请求" });
             int Number(string name, int now) => o[name] is JsonValue v && v.TryGetValue(out int i) ? i : now;
             bool Flag(string name, bool now) => o[name] is JsonValue v && v.TryGetValue(out bool b) ? b : now;
             lock (_gate)
@@ -91,7 +91,8 @@ public sealed class AutoFlask(string dataFolder, Action<string> log) : IQolFeatu
         if (watch.Busy || watch.Since < CheckSeconds) return;
         watch.Since = 0;
         if (player.PlayerLife == 0 || player.Paused || player.LeavingArea || player.Closed) return;
-        if (!settings.InTown && Game.InTown(player)) return;
+        // Hideouts (and the other league hubs) are not towns in the world-area table, and are safe areas too.
+        if (!settings.InTown && Game.IsNonCombatHub(player)) return;
         watch.Busy = true;
         try { await UseFlasks(player, watch, settings); }
         finally { watch.Busy = false; }

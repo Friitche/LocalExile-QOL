@@ -32,7 +32,7 @@ public interface IQolFeature : IDisposable
 /// </summary>
 public sealed class QolMod : IMod, IDisposable
 {
-    public sealed record Settings(bool Greeting = true, int Port = 6136, string FilterFolder = "");
+    public sealed record Settings(bool Greeting = true, int Port = 6136, string FilterFolder = "", bool ShowHudButton = true);
 
     readonly CancellationTokenSource _stop = new();
     readonly ConcurrentDictionary<string, bool> _greeted = new(StringComparer.Ordinal);
@@ -50,9 +50,9 @@ public sealed class QolMod : IMod, IDisposable
         _log = mod.Log;
         _settings = mod.Settings<Settings>();
         string page = Path.Combine(mod.Folder, "qol.html");
-        _page = File.Exists(page) ? File.ReadAllText(page) : "<p>qol.html is missing</p>";
+        _page = File.Exists(page) ? File.ReadAllText(page) : "<p>缺少 qol.html</p>";
 
-        _features = [new QolFilter(Path.Combine("data", "mods", id), _settings.FilterFolder, mod.Log),
+        _features = [new QolFilter(Path.Combine("data", "mods", id), _settings.FilterFolder, mod.Log, () => _settings.ShowHudButton),
             new AutoFlask(Path.Combine("data", "mods", id), mod.Log),
             new QolCampaign(Path.Combine("data", "mods", id), mod.Log)];
         foreach (var feature in _features) feature.Load(mod);
@@ -61,7 +61,7 @@ public sealed class QolMod : IMod, IDisposable
         {
             var p = Program.PlayerOf(player);
             if (_settings.Greeting && _greeted.TryAdd(p.Character, true))
-                await p.Tell(string.Join(" ", _features.Select(f => f.Hint).Where(h => h.Length > 0).Prepend("QOL Mods: type /qolmod to set them up.")));
+                await p.Tell(string.Join(" ", _features.Select(f => f.Hint).Where(h => h.Length > 0).Prepend("QOL 模组：输入 /qolmod 进行设置。")));
         });
         // Changing area is "left the area"; anything else ends the session, so the next login greets again.
         GameEvents.PlayerLeaving.Add(id, (player, why) =>
@@ -69,7 +69,7 @@ public sealed class QolMod : IMod, IDisposable
             if (why != "left the area") _greeted.TryRemove(Program.PlayerOf(player).Character, out _);
             return Task.CompletedTask;
         });
-        GameEvents.Command(id, "qolmod", "/qolmod (opens the QOL page in your browser)", (player, _) => Open(player));
+        GameEvents.Command(id, "qolmod", "/qolmod（在浏览器中打开 QOL 页面）", (player, _) => Open(player));
         // /qol belongs to other mods; one of them may open this page too.
         AppDomain.CurrentDomain.SetData("qol.open", (Func<Player, Task>)Open);
 
@@ -87,9 +87,9 @@ public sealed class QolMod : IMod, IDisposable
     Task Open(Player player)
     {
         bool opened = _listener is not null && SameMachine(player.Connection.Remote) && OpenBrowser(Url);
-        return Program.PlayerOf(player).Tell(_listener is null ? $"QOL: the page could not start on port {_settings.Port}; change the port in the mod's settings."
-            : opened ? $"QOL: the page is open in your browser ({Url})."
-            : $"QOL: open {Url} on the computer that runs the server.");
+        return Program.PlayerOf(player).Tell(_listener is null ? $"QOL：页面无法在端口 {_settings.Port} 上启动；请在模组设置中更改端口。"
+            : opened ? $"QOL：页面已在浏览器中打开（{Url}）。"
+            : $"QOL：请在运行服务端的电脑上打开 {Url}。");
     }
 
     public void Dispose()
@@ -202,7 +202,7 @@ public sealed class QolMod : IMod, IDisposable
             {
                 var json = JsonNode.Parse(body) as JsonObject;
                 if (_features.FirstOrDefault(f => f.Id == json?["id"]?.GetValue<string>()) is not { } changed || json?["on"] is not JsonValue on || !on.TryGetValue(out bool enable))
-                    return (400, new JsonObject { ["error"] = "unknown mod" });
+                    return (400, new JsonObject { ["error"] = "未知模组" });
                 changed.Enable(enable);
             }
             return (200, new JsonArray([.. _features.Select(f => (JsonNode)new JsonObject
@@ -211,7 +211,7 @@ public sealed class QolMod : IMod, IDisposable
             })]));
         }
         var feature = _features.FirstOrDefault(f => target.StartsWith($"/{f.Id}/", StringComparison.Ordinal));
-        return feature is null ? (404, new JsonObject { ["error"] = "not found" }) : feature.Route(method, target[(feature.Id.Length + 1)..], body);
+        return feature is null ? (404, new JsonObject { ["error"] = "未找到" }) : feature.Route(method, target[(feature.Id.Length + 1)..], body);
     }
 
     static async Task Respond(NetworkStream stream, int status, string type, string text)

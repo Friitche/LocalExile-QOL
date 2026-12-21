@@ -20,11 +20,11 @@ using GameServer.Modding;
 /// A loot filter cannot read a score, so an item above the threshold drops identified and another one unidentified, and a few
 /// rules at the top of the player's loot filter highlight the first and dim or hide the second.
 /// </summary>
-public sealed class QolFilter(string dataFolder, string filterFolder, Action<string> log) : IQolFeature
+public sealed class QolFilter(string dataFolder, string filterFolder, Action<string> log, Func<bool> showHudButton) : IQolFeature
 {
     public string Id => "filter";
-    public string Name => "QOL Filter";
-    public string Description => "Pick the stats you want. If an item beats the one you're wearing, it drops identified.";
+    public string Name => "QOL 过滤器";
+    public string Description => "选择你想要的属性。当一件物品优于你当前穿戴的装备时，它会以已鉴定状态掉落。";
     public bool Enabled => _choices.Enabled;
 
     /// <summary>What the player chooses on the page. CompareWith: "" the gear of the character who plays, "fixed" the score
@@ -50,8 +50,8 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         _profiles = new(Read<Dictionary<string, Profile>>("characters.json") ?? [], StringComparer.OrdinalIgnoreCase);
         GameEvents.GroundItemPreparing.Add(mod.Manifest.Id, Prepared);
         GameEvents.PlayerEntered.Add(mod.Manifest.Id, player => { Entered(player); return Task.CompletedTask; });
-        GameEvents.Command(mod.Manifest.Id, "score", "/score (the score of the item you hold; or /score <inventory id> <item id>)", TellScore);
-        _link = new(() => { var k = Shortcut; return new(_choices.ClickScore, k.Ctrl, k.Shift, k.Alt, k.Key, k.Mouse); }, _log);
+        GameEvents.Command(mod.Manifest.Id, "score", "/score（查看你手持物品的评分；或输入 /score <背包 ID> <物品 ID>）", TellScore);
+        _link = new(() => { var k = Shortcut; return new(_choices.ClickScore, k.Ctrl, k.Shift, k.Alt, k.Key, k.Mouse, showHudButton()); }, _log);
         _link.Load(mod.Manifest.Id);
         // QOL Item improves an item after it dropped, then asks here again with the result.
         AppDomain.CurrentDomain.SetData("qolfilter.judge", (Func<Player, Item, Item>)Judge);
@@ -131,10 +131,6 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
     {
         var items = Program.Items;
         var rolls = Program.Rolls;
-        var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (ClientTables.Has("ItemClasses"))
-            foreach (var row in ClientTables.Table("ItemClasses"))
-                if (row.Text("Id") is { Length: > 0 } cid) names[cid] = row.Text("Name") is { Length: > 0 } n ? n : cid;
         StatDescriptions? descriptions = null;
         try { descriptions = StatDescriptions.Load(); } catch (Exception e) { _log($"stat descriptions not read: {e.Message}"); }
 
@@ -147,7 +143,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             var basePool = rolls.Pool(t, 100);
             if (basePool.Count == 0) continue;
             if (!result.TryGetValue(t.Class, out var info))
-                result[t.Class] = info = new ClassInfo { Id = t.Class, Name = names.GetValueOrDefault(t.Class, t.Class) };
+                result[t.Class] = info = new ClassInfo { Id = t.Class, Name = QolHubZh.ClassName(t.Class, "未收录类型") };
             info.Bases++;
             string shape = $"{t.Class}/{t.ModDomain}/{string.Join(',', t.Tags.Order(StringComparer.Ordinal))}";
             if (!seenShapes.Add(shape)) continue;
@@ -185,15 +181,19 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
                 g.Tiers.Sort((a, b) => b.Level.CompareTo(a.Level));
                 var best = g.Tiers[0];
                 g.BestMax = [.. best.Stats.Select((_, i) => (double)Math.Max(Math.Abs(best.RangeAt(i).Min), Math.Abs(best.RangeAt(i).Max)))];
-                g.Text = descriptions is null ? string.Join(", ", best.Stats.Select(s => s.Name)) : Describe(descriptions, best, g.Tiers[^1]);
+                g.Text = descriptions is null ? string.Join(", ", best.Stats.Select(s => s.Name)) : Describe(descriptions, best, g.Tiers[^1], _log);
             }
         }
         _log($"{result.Count} item types, {result.Values.Sum(c => c.Groups.Count)} affixes");
         return result;
     }
 
+    sealed record TextVariant(IReadOnlyList<string> Conditions, string Text, IReadOnlyList<(string Name, int Stat)> Handlers);
+
     /// <summary>An affix's text with its range, from the weakest to the best tier: "+(3-89) to maximum Life".</summary>
-    static string Describe(StatDescriptions descriptions, ModCatalog.Mod best, ModCatalog.Mod worst)
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> MissingZhDescriptions = new(StringComparer.Ordinal);
+
+    static string Describe(StatDescriptions descriptions, ModCatalog.Mod best, ModCatalog.Mod worst, Action<string>? log = null)
     {
         var parts = new List<string>();
         var done = new HashSet<string>(StringComparer.Ordinal);
@@ -201,17 +201,35 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         {
             string stat = best.Stats[i].Name;
             if (done.Contains(stat)) continue;
-            var d = descriptions.For(stat);
-            if (d is null) { parts.Add(stat); done.Add(stat); continue; }
-            foreach (var s in d.Stats) done.Add(s);
-            var sample = d.Stats.Select(st => IndexOf(best, st) is int bi && bi >= 0 ? best.RangeAt(bi).Max : 0).ToArray();
-            var variant = d.Variants.FirstOrDefault(v => v.Conditions.Select((c, k) => Fits(c, k < sample.Length ? sample[k] : 0)).All(x => x))
-                ?? d.Variants.FirstOrDefault();
+            IReadOnlyList<string>? descStats = null;
+            List<TextVariant>? variants = null;
+            if (QolHubZh.DescriptionFor(stat) is { } zd)
+            {
+                descStats = zd.Stats;
+                variants = [.. zd.Variants.Select(v => new TextVariant(v.Conditions, v.Text, v.Handlers))];
+            }
+            else if (descriptions.For(stat) is { } d)
+            {
+                if (log is not null && MissingZhDescriptions.TryAdd(stat, 0))
+                    log($"中文属性描述缺失，回退英文：{stat}");
+                descStats = d.Stats;
+                variants = [.. d.Variants.Select(v => new TextVariant(v.Conditions, v.Text, v.Handlers))];
+            }
+            if (descStats is null || variants is null)
+            {
+                if (log is not null && MissingZhDescriptions.TryAdd(stat, 0))
+                    log($"属性描述缺失：{stat}");
+                parts.Add(stat); done.Add(stat); continue;
+            }
+            foreach (var s in descStats) done.Add(s);
+            var sample = descStats.Select(st => IndexOf(best, st) is int bi && bi >= 0 ? best.RangeAt(bi).Max : 0).ToArray();
+            var variant = variants.FirstOrDefault(v => v.Conditions.Select((c, k) => Fits(c, k < sample.Length ? sample[k] : 0)).All(x => x))
+                ?? variants.FirstOrDefault();
             if (variant is null) continue;
             string text = variant.Text;
-            for (int k = 0; k < d.Stats.Count; k++)
+            for (int k = 0; k < descStats.Count; k++)
             {
-                int bi = IndexOf(best, d.Stats[k]), wi = IndexOf(worst, d.Stats[k]);
+                int bi = IndexOf(best, descStats[k]), wi = IndexOf(worst, descStats[k]);
                 double lo = wi >= 0 ? worst.RangeAt(wi).Min : bi >= 0 ? best.RangeAt(bi).Min : 0;
                 double hi = bi >= 0 ? best.RangeAt(bi).Max : lo;
                 foreach (var (name, stat2) in variant.Handlers)
@@ -323,7 +341,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
 
     static readonly Dictionary<string, string> InfluenceNames = new(StringComparer.Ordinal)
     {
-        ["shaper"] = "Shaper", ["elder"] = "Elder", ["crusader"] = "Crusader", ["redeemer"] = "Redeemer", ["hunter"] = "Hunter", ["warlord"] = "Warlord",
+        ["shaper"] = "塑界者", ["elder"] = "裂界者", ["crusader"] = "圣战者", ["redeemer"] = "救赎者", ["hunter"] = "狩猎者", ["warlord"] = "督军",
     };
 
     /// <summary>An affix's group: one per influence, else the first group of defaults.json that matches, else "other".</summary>
@@ -333,9 +351,9 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
 
     (string Id, string Label, Family? Family) FindFamily(Group g)
     {
-        if (g.Influence.Length > 0) return ("inf:" + g.Influence, "Influence: " + InfluenceNames.GetValueOrDefault(g.Influence, g.Influence), null);
+        if (g.Influence.Length > 0) return ("inf:" + g.Influence, "势力：" + InfluenceNames.GetValueOrDefault(g.Influence, g.Influence), null);
         foreach (var (f, match, _) in _families) if (match.IsMatch(g.ModType)) return (f.Id, f.Label, f);
-        return ("other", "Other", null);
+        return ("other", "其他", null);
     }
 
     int? FamilyDefault(string classId, Family? f)
@@ -399,11 +417,11 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
 
     static readonly (byte Inventory, string Slot)[] GearSlots =
     [
-        (PlayerInventories.Weapon1, "Main hand"), (PlayerInventories.Offhand1, "Off hand"), (PlayerInventories.Helmet, "Helmet"),
-        (PlayerInventories.BodyArmour, "Body"), (PlayerInventories.Gloves, "Gloves"), (PlayerInventories.Boots, "Boots"),
-        (PlayerInventories.Amulet, "Amulet"), (PlayerInventories.Ring1, "Ring 1"), (PlayerInventories.Ring2, "Ring 2"),
-        (PlayerInventories.Ring3, "Ring 3"), (PlayerInventories.Belt, "Belt"), (PlayerInventories.Flask, "Flask"),
-        (PlayerInventories.PassiveJewels, "Jewel"),
+        (PlayerInventories.Weapon1, "主手"), (PlayerInventories.Offhand1, "副手"), (PlayerInventories.Helmet, "头盔"),
+        (PlayerInventories.BodyArmour, "胸甲"), (PlayerInventories.Gloves, "手套"), (PlayerInventories.Boots, "靴子"),
+        (PlayerInventories.Amulet, "项链"), (PlayerInventories.Ring1, "戒指 1"), (PlayerInventories.Ring2, "戒指 2"),
+        (PlayerInventories.Ring3, "戒指 3"), (PlayerInventories.Belt, "腰带"), (PlayerInventories.Flask, "药剂"),
+        (PlayerInventories.PassiveJewels, "珠宝"),
     ];
 
     /// <summary>The types every character can wear: with the slot empty, any item is better than nothing.</summary>
@@ -440,10 +458,10 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
                     if (types.ByHash(item.TypeHash) is not { } type || !Classes().ContainsKey(type.Class)) continue;
                     worn[type.Class] = worn.GetValueOrDefault(type.Class) + 1;
                     // A unique's worth is not in its affixes: its type keeps the fixed score.
-                    if (item.Rarity == ItemRarity.Unique) { profile.Items.Add($"{slot}: {type.Name} (unique)"); continue; }
+                    if (item.Rarity == ItemRarity.Unique) { profile.Items.Add($"{slot}：{QolHubZh.BaseName(type.Id, "未收录物品")}（传奇）"); continue; }
                     int score = (int)Math.Round(Score(item, type)?.Score ?? 0);
                     profile.Scores[type.Class] = profile.Scores.TryGetValue(type.Class, out int had) ? Math.Min(had, score) : score;
-                    profile.Items.Add($"{slot}: {type.Name}, {score}");
+                    profile.Items.Add($"{slot}：{QolHubZh.BaseName(type.Id, "未收录物品")}，评分 {score}");
                 }
             foreach (var (cls, slots) in AlwaysWorn)
                 if (worn.GetValueOrDefault(cls) < slots) profile.Scores[cls] = 0;
@@ -592,12 +610,12 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             lock (_announcing)
                 if (_announcing.FindIndex(a => ReferenceEquals(a, mine)) is >= 0 and var i) _announcing.RemoveAt(i);
                 else return;
-            try { await Program.PlayerOf(player).Tell($"{NameOf(player, item)}: {rated}"); }
+            try { await Program.PlayerOf(player).Tell($"{NameOf(player, item)}：{rated}"); }
             catch (Exception e) { _log($"score not written: {e.Message}"); }
         });
     }
 
-    static string NameOf(Player player, Item item) => Game.ItemsFor(player).ByHash(item.TypeHash)?.Name ?? "Item";
+    static string NameOf(Player player, Item item) => Game.ItemsFor(player).ByHash(item.TypeHash) is { } type ? QolHubZh.BaseName(type.Id, "未收录物品") : "物品";
 
     /// <summary>/score: the score of the item on the cursor, or of the item with these ids (what the shortcut sends, see ScoreKey).</summary>
     Task TellScore(Player player, string[] args)
@@ -610,11 +628,11 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             item = (PlayerInventories.Row(inventory) is { } row ? Game.ItemsOf(player).Items(row)
                 : Game.StashOf(player) is var stash && stash.TabOf(inventory) is { } tab ? stash.Inventory(tab).Items : [])
                 .FirstOrDefault(i => i.Id == id)?.Item;
-        else return p.Tell("QOL: /score gives the score of the item you hold.");
-        if (item is null) return p.Tell(args.Length == 0 ? "QOL: pick up an item first, then type /score." : "QOL: item not found, try again.");
+        else return p.Tell("QOL：/score 可查看你手持物品的评分。");
+        if (item is null) return p.Tell(args.Length == 0 ? "QOL：请先拿起一件物品，再输入 /score。" : "QOL：未找到物品，请重试。");
         string name = NameOf(player, item);
-        if (Rate(player, item) is not { } rated) return p.Tell($"{name}: no score");
-        return p.Tell($"{name}: {rated}");
+        if (Rate(player, item) is not { } rated) return p.Tell($"{name}：无评分");
+        return p.Tell($"{name}：{rated}");
     }
 
     static Item Identify(Player player, Item item)
@@ -762,7 +780,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             string low = Text("low", _choices.Low);
             var key = o["scoreKey"] is { } chosen ? ScoreKey.Parse(chosen) ?? ScoreKey.Default : _choices.ScoreKey;
             if (o["scoreKey"] is not null && key!.Error() is { } wrong) return (400, new JsonObject { ["error"] = wrong });
-            if (low is not ("dim" or "hide" or "keep")) return (400, new JsonObject { ["error"] = "unknown choice" });
+            if (low is not ("dim" or "hide" or "keep")) return (400, new JsonObject { ["error"] = "未知选项" });
             _choices = new(_choices.Enabled, low, Flag("uniquesIdentified", _choices.UniquesIdentified),
                 o["margin"] is JsonValue m && m.TryGetValue(out int margin) ? Math.Clamp(margin, 0, 200) : _choices.Margin,
                 Text("compareWith", _choices.CompareWith), Text("lootFilter", _choices.LootFilter), Flag("chatScore", _choices.ChatScore), Flag("clickScore", _choices.ClickScore), key);
@@ -884,7 +902,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
         {
             int? value = aj["points"] is JsonValue av && av.TryGetValue(out int ap) ? Math.Clamp(ap, 0, 1000) : null;
             string? onlyKey = route == "/pointsAll" ? aj["key"]?.GetValue<string>() : null;
-            if (route == "/pointsAll" && onlyKey is null) return (400, new JsonObject { ["error"] = "key is missing" });
+            if (route == "/pointsAll" && onlyKey is null) return (400, new JsonObject { ["error"] = "缺少 key" });
             int changed = 0;
             lock (_gate)
             {
@@ -926,7 +944,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             JsonNode Show((double Score, List<Line> Lines) r) => new JsonObject
             {
                 ["score"] = Math.Round(r.Score),
-                ["lines"] = new JsonArray([.. r.Lines.Select(l => (JsonNode)$"{Math.Round(l.Points)} - {(l.Group == "combo" ? "combo: " : "")}{l.Text}")]),
+                ["lines"] = new JsonArray([.. r.Lines.Select(l => (JsonNode)$"{Math.Round(l.Points)} - {(l.Group == "combo" ? "组合：" : "")}{l.Text}")]),
             };
             int pass = scores.Count(x => x.Score >= threshold);
             return (200, new JsonObject
@@ -949,9 +967,9 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
             lock (_gate)
             {
                 var all = _presets.Presets;
-                if (!all.ContainsKey(name) && action != "create") return (404, new JsonObject { ["error"] = "unknown profile" });
+                if (!all.ContainsKey(name) && action != "create") return (404, new JsonObject { ["error"] = "未知方案" });
                 if (action is "create" or "copy" or "rename" && (to.Length is 0 or > 40 || all.ContainsKey(to)))
-                    return (400, new JsonObject { ["error"] = to.Length == 0 ? "give it a name" : "this name already exists" });
+                    return (400, new JsonObject { ["error"] = to.Length == 0 ? "请输入名称" : "该名称已存在" });
                 switch (action)
                 {
                     case "use": _presets.Active = name; break;
@@ -968,10 +986,10 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
                         all[to] = all[name]; all.Remove(name);
                         if (_presets.Active == name) _presets.Active = to; break;
                     case "delete":
-                        if (all.Count == 1) return (400, new JsonObject { ["error"] = "keep at least one profile" });
+                        if (all.Count == 1) return (400, new JsonObject { ["error"] = "至少保留一个方案" });
                         all.Remove(name);
                         if (_presets.Active == name) _presets.Active = all.Keys.First(); break;
-                    default: return (404, new JsonObject { ["error"] = "unknown action" });
+                    default: return (404, new JsonObject { ["error"] = "未知操作" });
                 }
                 SavePresets();
             }
@@ -1021,13 +1039,13 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
                 else if (route == "/threshold")
                     w.Threshold = json["threshold"] is JsonValue v && v.TryGetValue(out int t) ? Math.Clamp(t, 0, 5000) : null;
                 else if (route == "/reset") _weights.Remove(cls);
-                else return (404, new JsonObject { ["error"] = "not found" });
+                else return (404, new JsonObject { ["error"] = "未找到" });
                 if (_weights.TryGetValue(cls, out var left) && left.Empty) _weights.Remove(cls);
                 SavePresets();
             }
             if (rewrite) WriteFilter();
             return (200, new JsonObject { ["ok"] = true });
         }
-        return (404, new JsonObject { ["error"] = "not found" });
+        return (404, new JsonObject { ["error"] = "未找到" });
     }
 }

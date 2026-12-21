@@ -25,8 +25,8 @@ public sealed class QolCampaign(string dataFolder, Action<string> log) : IQolFea
     static readonly string[] None = [];
 
     public string Id => "campaign";
-    public string Name => "QOL Campaign";
-    public string Description => "A faster, more rewarding campaign: quest paths already open, passive points for killing act bosses, and more experience from stronger monsters.";
+    public string Name => "QOL 剧情";
+    public string Description => "更快、奖励更丰厚的剧情：任务通路直接开放，击败各幕首领可获得天赋点，更强的怪物还会给予更多经验。";
     public bool Enabled => settings.Enabled;
     public string Hint => "";
 
@@ -67,10 +67,10 @@ public sealed class QolCampaign(string dataFolder, Action<string> log) : IQolFea
 
     public (int Status, JsonNode Json) Route(string method, string target, string body)
     {
-        if (target != "/options") return (404, new JsonObject { ["error"] = "not found" });
+        if (target != "/options") return (404, new JsonObject { ["error"] = "未找到" });
         if (method == "POST")
         {
-            if (JsonNode.Parse(body) is not JsonObject o) return (400, new JsonObject { ["error"] = "not understood" });
+            if (JsonNode.Parse(body) is not JsonObject o) return (400, new JsonObject { ["error"] = "无法理解请求" });
             int Number(string name, int now) => o[name] is JsonValue v && v.TryGetValue(out int i) ? i : now;
             bool Flag(string name, bool now) => o[name] is JsonValue v && v.TryGetValue(out bool b) ? b : now;
             lock (_gate)
@@ -123,16 +123,16 @@ public sealed class QolCampaign(string dataFolder, Action<string> log) : IQolFea
     /// "An End to Hunger" come from Kitava himself, so they are not counted here.</summary>
     static readonly (int Act, string Boss, string BossName, string[] Rewards)[] Acts =
     [
-        (1, "a1q3-KilledSeaWitch", "Merveil", ["a1q6-UsedRewardBook", "a1q7-UsedRewardBook", "a1q9-UsedRewardBook"]),
-        (2, "a2q8-KilledShadowMonster", "the Vaal Oversoul", ["a2q5-UsedRewardBook", "a2q7-QuestRewardTaken"]),
-        (3, "a3q10-KilledDominus", "Dominus", ["a3q11-UsedRewardBook", "a3q9-UsedRewardBook"]),
-        (4, "a4q1-QuestComplete", "Malachai", ["a4q6-UsedRewardBook"]),
-        (5, "a5q6-CompletedBoss", "Kitava", ["a5q3-UsedRewardBook", "a5q7-UsedRewardBook"]),
-        (6, "a6q1-KilledBoss", "the Brine King", ["a6q3-UsedRewardBook", "a6q6-UsedRewardBook", "a6q7-UsedRewardBook"]),
-        (7, "a7q4-KilledBoss", "Arakaali", ["a7q1-UsedRewardBook", "a7q6-UsedRewardBook", "a7q9-UsedRewardBook"]),
-        (8, "a8q23-KilledBosses", "Solaris and Lunaris", ["a8q4-UsedRewardBook", "a8q6-UsedRewardBook", "a8q7-UsedRewardBook"]),
-        (9, "a9q1-KilledBoss", "the Depraved Trinity", ["a9q2-UsedRewardBook", "a9q5-UsedRewardBook"]),
-        (10, "EndGameAvailable", "Kitava", ["a10q6-UsedRewardBook"]),
+        (1, "a1q3-KilledSeaWitch", "海妖莫薇儿", ["a1q6-UsedRewardBook", "a1q7-UsedRewardBook", "a1q9-UsedRewardBook"]),
+        (2, "a2q8-KilledShadowMonster", "瓦尔超灵", ["a2q5-UsedRewardBook", "a2q7-QuestRewardTaken"]),
+        (3, "a3q10-KilledDominus", "神主多米纳斯", ["a3q11-UsedRewardBook", "a3q9-UsedRewardBook"]),
+        (4, "a4q1-QuestComplete", "梦魇玛拉凯", ["a4q6-UsedRewardBook"]),
+        (5, "a5q6-CompletedBoss", "黑暗之灵奇塔弗", ["a5q3-UsedRewardBook", "a5q7-UsedRewardBook"]),
+        (6, "a6q1-KilledBoss", "惊海之王索亚格斯", ["a6q3-UsedRewardBook", "a6q6-UsedRewardBook", "a6q7-UsedRewardBook"]),
+        (7, "a7q4-KilledBoss", "暗影织网者阿拉卡力", ["a7q1-UsedRewardBook", "a7q6-UsedRewardBook", "a7q9-UsedRewardBook"]),
+        (8, "a8q23-KilledBosses", "日耀女神和月影女神", ["a8q4-UsedRewardBook", "a8q6-UsedRewardBook", "a8q7-UsedRewardBook"]),
+        (9, "a9q1-KilledBoss", "不洁三巨头", ["a9q2-UsedRewardBook", "a9q5-UsedRewardBook"]),
+        (10, "EndGameAvailable", "黑暗之灵奇塔弗", ["a10q6-UsedRewardBook"]),
     ];
 
     sealed class Watch { public int FlagCount = -1; public double Since; }
@@ -193,7 +193,7 @@ public sealed class QolCampaign(string dataFolder, Action<string> log) : IQolFea
         await Game.SendPassives(player);
         foreach (var (act, boss, points) in gains)
             if (s.Announce && points > 0)
-                await Program.PlayerOf(player).Tell($"Act {act} done ({boss}): +{points} passive point{(points == 1 ? "" : "s")}.");
+                await Program.PlayerOf(player).Tell($"第 {act} 幕完成（{boss}）：+{points} 点天赋点。");
     }
 
     // ------------------------------------------------------------------ experience

@@ -1,102 +1,91 @@
-# QOL Mods
+# QOL 模组
 
-Quality of life for [LocalExile](https://github.com/LocalExile/LocalExile), set up on one web page. One mod, one page:
-each update adds a feature.
+为 [LocalExile](https://github.com/LocalExile/LocalExile) 提供的生活质量功能，全部设置都集中在一个网页中。一个模组，一个页面：每次更新都会添加一项功能。
 
-## Use it
+## 使用方法
 
-1. Install **QOL Mods** from Waypoint's Browse panel.
-2. In game, type `/qolmod`: the QOL page opens in your browser (`http://127.0.0.1:6136/`).
-3. On the menu, turn on the mods you want, then click one to set it up. Every mod is off until you turn it on.
+1. 在 Waypoint 的浏览面板中安装 **QOL 模组**。
+2. 在游戏内输入 `/qolmod`：QOL 页面会在浏览器中打开（`http://127.0.0.1:6136/`）。
+3. 在菜单中开启你想要的模组，然后点击其中一个进行设置。每个模组在你开启之前都处于关闭状态。
 
-The page only opens on the computer that runs the server.
+页面只会在运行服务端的那台电脑上打开。
 
-## See an item's score
+## QOL 按钮
 
-**Ctrl + left click an item**: its score appears in the chat, for example `Ruby Ring: 187`. The higher, the better.
+**QOL 模组**按钮位于 HUD 左下方。点击它即可打开与 `/qolmod` 相同的页面。
 
-- It works on your inventory, your worn gear and your stash. The click keeps its normal effect.
-- Want another shortcut? On the QOL Filter page, click the shortcut box and press yours: one key, or Ctrl, Shift or Alt
-  with a key or a mouse button.
-- Good drops write their score in the chat by themselves.
-- It needs the LocalExile Client Extender (LECE): in Waypoint, *Settings > LECE*, then restart the game. Without it, pick up the
-  item and type `/score`.
-- Scores follow the stats you set on the QOL Filter page. Both messages can be turned off there.
+如需隐藏该按钮，请在模组设置中关闭 **显示游戏内按钮**（`showHudButton`）。`/qolmod` 命令始终可用。
 
-## QOL Filter
+## 查看物品评分
 
-The concept is simple: if an item on the ground is identified, it means that, overall, it is superior to the piece you have equipped.
+**Ctrl + 鼠标左键点击物品**：其评分会显示在聊天中，例如 `红玉戒指：187`。评分越高越好。
 
-By default, every stat carries the same weight. You can adjust the value of each one to suit your build.
+- 适用于背包、已穿戴装备和仓库。点击本身仍会保留原有的作用。
+- 想换一个快捷键？在 QOL 过滤器页面点击快捷键框，然后按下你想要的组合：单个按键，或 Ctrl、Shift、Alt
+  搭配一个按键或鼠标按钮。
+- 优秀掉落的评分会自动显示在聊天中。
+- 需要 LocalExile Client Extender（LECE）：在 Waypoint 中依次打开 *设置 > LECE*，然后重启游戏。没有它时，请拿起物品并输入 `/score`。
+- 评分依照你在 QOL 过滤器页面设置的属性。这两类消息都可以在该页面中关闭。
 
-1. Turn QOL Filter on, open its page and choose the loot filter you use in game. QOL adds a few rules at the top of it.
-2. In game, reload the filter: *Options > Game > Item Filter*, the button next to its name. Do it after each change on the
-   page.
-3. Every stat is worth the same at first. Pick an item type on the page and set how much each stat matters to you. *Try 500 rares* shows what you would get.
+## QOL 过滤器
 
-Good to know:
+概念很简单：如果地上的物品是已鉴定的，就说明它总体上优于你已穿戴的装备。
 
-- An item is compared with the one of the same type you wear (two rings: the weaker one). With nothing to compare to, or
-  with a unique, a fixed score per item type is used; you can change it on the page.
-- Items that are not good enough are shown in small grey text. You can hide them instead, or leave them as they are.
-- Turn off other mods that identify drops, such as *autoidentify*.
+默认情况下，每条属性的权重都相同。你可以调整每条属性的价值，以适合自己的流派。
 
-- The official game reads the same loot filter files. Turn QOL Filter off to take its rules out of yours; do it before you
-  uninstall the mod too.
+1. 开启 QOL 过滤器，打开其页面并选择你在游戏中使用的物品过滤器。QOL 会在该过滤器顶部添加几条规则。
+2. 在游戏内重新加载过滤器：*选项 > 游戏 > 物品过滤器*，点击其名称旁的按钮。每次在页面上更改设置后都要执行一次。
+3. 一开始所有属性的价值相同。在页面上选择一种物品类型，然后设置每条属性对你有多重要。*试掷 500 件稀有物品* 可以展示你会得到什么。
 
-## QOL Flask
+小提示：
 
-Automatically drinks your life and mana flasks, and your utility flasks in combat or on the move. They keep their normal
-charges and effects.
+- 物品会与你所穿戴的同类型装备比较（两枚戒指时，与较弱的一枚比较）。没有可对比的装备，或遇到传奇物品时，会使用每种物品类型的固定评分；你可以在页面上更改它。
+- 不够好的物品会以小号灰色文字显示。你也可以改为隐藏它们，或保持原样。
+- 请关闭其他会鉴定掉落的模组，例如 *autoidentify*。
+- 官方游戏也会读取相同的物品过滤器文件。关闭 QOL 过滤器可将它的规则从你的过滤器中移除；卸载模组前也请先关闭它。
 
-- Life and mana flasks: when your life or mana falls under the percentage you choose.
-- Utility flasks: when an enemy is close. Quicksilver: while you move.
-- **0 means never**, for each percentage and for the distance.
-- Use only one mod that drinks flasks at a time.
+## QOL 药剂
 
-## QOL Campaign
+自动为你使用生命药剂和魔力药剂，以及战斗或移动中的功能药剂。它们会照常消耗充能并产生效果。
 
-All paths are open without doing the quests, and so is the Labyrinth. Act 5
-gets a portal straight to Kitava, and the portal to the last boss of act 9 is open when you arrive. The bosses are still
-there to fight.
+- 生命药剂和魔力药剂：当你的生命或魔力低于你选择的百分比时使用。
+- 功能药剂：当有敌人靠近时使用。水银药剂：在你移动时使用。
+- **0 表示从不使用**，对每个百分比和距离都是如此。
+- 同一时间只使用一个会自动饮用药剂的模组。
 
-Turn on the other parts you want:
+## QOL 剧情
 
-- **Passive quest points**: killing the last boss of an act gives the passive points of the quests you skipped in that act.
-- **Bonus points** (off at first): extra passive points for each act you finish, 1 per act by default.
-- **Experience**: a monster above your level gives **more** experience (+5% per level, up to +100%) instead of the usual
-  penalty.
+无需完成任务即可开放全部通路，迷宫也是如此。第 5 幕会出现一个直达奇塔弗的传送门；抵达第 9 幕后，通往该幕最终首领的传送门也已经开启。首领依然留在这里等你挑战。
 
-Good to know:
+按需开启其他部分：
 
-- Change area after you turn the mod on, to open the paths.
-- Each character gets its points only once per act. They stay if you turn the mod off, and the skipped quests won't give
-  their points again.
-- A character that already finished acts gets their points as soon as you turn the option on.
-- The settings are for everyone who plays on your server.
+- **任务天赋点**：击败某一幕的最终首领，即可获得该幕中跳过任务的天赋点。
+- **额外天赋点**（默认关闭）：每完成一幕可获得额外天赋点，默认每幕 1 点。
+- **经验**：等级高于你的怪物会给予**更多**经验（每高一级 +5%，最多 +100%），而非通常的经验惩罚。
 
-Your settings are in `data/mods/qolhub/` and are kept when the mod is updated.
+小提示：
 
-Works with LocalExile 0.9.1-beta. The shortcut is a small client mod for LECE; everything else runs
-on the server.
+- 开启模组后请更换区域，以开放通路。
+- 每个角色在每一幕只能获得一次这些天赋点。关闭模组后天赋点仍会保留，被跳过的任务也不会再次给予天赋点。
+- 对于已经完成过相应幕的角色，开启该选项后会立即获得这些天赋点。
+- 这些设置对在你服务器上游玩的所有玩家生效。
 
-## Contributing
+你的设置保存在 `data/mods/qolhub/`，更新模组时会予以保留。
 
-Fixes, ideas and translations are welcome: open an issue, or fork this repository and send a pull request.
+适用于 LocalExile 0.9.1-beta。快捷键是一个用于 LECE 的小型客户端模组；其余功能都运行在服务端。
 
-- The code is in `Server/`: `Qol.cs` is the page and the menu, and each QOL mod has its own file (`QolFilter.cs`, `AutoFlask.cs`,
-  `QolCampaign.cs`).
-- `Client/` is the shortcut in game (`qolhub.Client.dll`); `ScoreKey.cs` sends it the player's choice, through
-  `ServerBridgeLite.cs` (a file of LECE, do not edit it).
-- `qol.html` is the page, and `defaults.json` holds the default stats and scores of QOL Filter.
-- To try a change, copy `mod.json`, `settings.json`, `defaults.json`, `qol.html` and the files of `Server/` into
-  `Mods/Binaries/qolhub/` of your LocalExile. The server loads them by itself.
-- Say in the pull request what you changed and how you tried it in game.
+## 参与贡献
 
-## License
+欢迎提交修复、想法和翻译：请打开 issue，或 fork 本仓库并发送 pull request。
 
-Do whatever you want with it: see [LICENSE](LICENSE) (the Unlicense).
+- 代码位于 `Server/`：`Qol.cs` 负责页面和菜单，每个 QOL 模组都有自己的文件（`QolFilter.cs`、`AutoFlask.cs`、`QolCampaign.cs`）。
+- `Client/` 是游戏内的快捷键（`qolhub.Client.dll`）；`ScoreKey.cs` 通过 `ServerBridgeLite.cs`（LECE 的文件，请勿编辑）向它发送玩家的选择。
+- `qol.html` 是网页，`defaults.json` 保存 QOL 过滤器的默认属性和评分。
+- 想试改某项内容时，把 `mod.json`、`settings.json`、`defaults.json`、`qol.html` 以及 `Server/` 中的文件复制到你的 LocalExile 的 `Mods/Binaries/qolhub/` 中。服务端会自动加载它们。
+- 请在 pull request 中说明你改了什么，以及你在游戏里如何测试。
 
-One file is not mine: `Server/ServerBridgeLite.cs` comes from
-[LECE](https://github.com/LocalExile/LocalExile-ClientExtender) and keeps its license, GPL-2.0
-([LICENSE-LECE.txt](LICENSE-LECE.txt)).
+## 许可
+
+你想怎么用就怎么用：见 [LICENSE](LICENSE)（Unlicense）。
+
+有一个文件不属于我：`Server/ServerBridgeLite.cs` 来自 [LECE](https://github.com/LocalExile/LocalExile-ClientExtender)，保留其 GPL-2.0 许可（[LICENSE-LECE.txt](LICENSE-LECE.txt)）。
