@@ -86,6 +86,8 @@
   .keybox.wait { border-color: #e6c87a; color: #e6c87a; background: #2b2718; }
   .never { color: #ff8a7a; }
   .keyhelp { color: #9ab; font-size: 12.5px; } .keyhelp.bad { color: #ff8a7a; }
+  #campaignOptions .options > b { display: block; color: #e6c87a; font-size: 15px; margin: 8px 0 2px; }
+  #campaignOptions .help { margin: 0 0 6px; }
   .fbody { padding: 0 0 8px 28px; }
 </style>
 </head>
@@ -114,6 +116,10 @@
   <div id="profiles"></div>
   <div id="view"><p class="help">在左侧选择物品类型，即可为其选择属性。</p></div>
 </div>
+</div>
+<div id="campaign" class="page" hidden>
+  <p class="help">更快、奖励更丰厚的剧情。更改会立即生效。每个角色只获得一次这些天赋点。</p>
+  <div id="campaignOptions"></div>
 </div>
 <div id="flask" class="page" hidden>
   <p class="help">自动为你使用药剂，消耗正常的充能和效果。更改会立即生效。<b>0 表示从不使用。</b></p>
@@ -411,7 +417,7 @@ $('#pRen').onclick = () => { const n = prompt('“' + $('#preset').value + '”�
 $('#pDel').onclick = () => { if (confirm('确定删除属性方案“' + $('#preset').value + '”吗？')) preset('delete'); };
 $('#find').oninput = drawList;
 
-// ---- Auto Flask. An emptied box is not a 0: it goes back to its value.
+// ---- QOL Flask. An emptied box is not a 0: it goes back to its value.
 async function loadFlask(o) {
   const f = o || await get('/autoflask/options');
   const number = (key, max, unit) => `<input type="number" data-f="${key}" value="${f[key]}" min="0" max="${max}"> ${unit}${f[key] === 0 ? ' <b class="never">从不</b>' : ''}`;
@@ -430,8 +436,37 @@ async function loadFlask(o) {
   });
 }
 
+// ---- QOL Campaign. An emptied box goes back to its value.
+async function loadCampaign(o) {
+  const c = o || await get('/campaign/options');
+  const number = (key, max, unit, zero) => `<input type="number" data-c="${key}" value="${c[key]}" min="0" max="${max}"> ${unit}${c[key] === 0 ? ` <b class="never">${zero}</b>` : ''}`;
+  const tick = key => `<input type="checkbox" data-c="${key}" ${c[key] ? 'checked' : ''}>`;
+  $('#campaignOptions').innerHTML = `
+    <div class="options"><b>开放通路</b>
+      <p class="help">开启 QOL 剧情后始终生效。任务原本关闭的通路会开放：大门、墙壁、出口与迷宫。首领仍然存在，由首领把守的通路会在首领被击败后开放。开启模组后请更换区域。</p></div>
+    <div class="options"><b>任务天赋点</b>
+      <p class="help">击败某一幕的最终首领时，你将获得该幕中跳过任务应得的天赋点。这些任务之后不会再重复给予天赋点。</p>
+      <label class="opt"><span>完成一幕时获得任务天赋点</span>${tick('actPoints')}</label></div>
+    <div class="options"><b>额外天赋点</b>
+      <p class="help">击败某一幕的最终首领完成该幕时，除任务天赋点外，还可以获得额外的天赋点。</p>
+      <label class="opt"><span>完成一幕时获得额外天赋点</span>${tick('bonusPoints')}</label>
+      <label class="opt"><span>每幕额外点数</span>${number('bonusPerAct', 5, '点', '无额外天赋点')}</label></div>
+    <div class="options"><b>经验</b>
+      <p class="help">通常情况下，远高于你等级的怪物几乎不给经验。开启此项后，它们会给予比平时更多的经验。远低于你等级的怪物仍会受到原有的惩罚。</p>
+      <label class="opt"><span>对更强怪物获得加成</span>${tick('xpBonus')}</label>
+      <label class="opt"><span>每高出一级获得的加成</span>${number('xpPerLevel', 50, '%', '无加成，但也没有惩罚')}</label>
+      <label class="opt"><span>加成上限</span>${number('xpMax', 500, '%', '无加成，但也没有惩罚')}</label></div>
+    <div class="options"><label class="opt"><span>获得天赋点时在聊天中提示</span>${tick('announce')}</label></div>`;
+  const send = async body => {
+    const r = await fetch('/campaign/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    loadCampaign(r.ok ? await r.json() : null);
+  };
+  document.querySelectorAll('[data-c]').forEach(e => e.onchange = () =>
+    e.type === 'number' && e.value === '' ? loadCampaign(c) : send({ [e.dataset.c]: e.type === 'checkbox' ? e.checked : Math.round(+e.value) }));
+}
+
 // ---- the menu and the pages: #filter in the address is the QOL Filter page, nothing is the menu.
-const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } }, autoflask: { view: '#flask', open() { loadFlask(); } } };
+const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } }, autoflask: { view: '#flask', open() { loadFlask(); } }, campaign: { view: '#campaign', open() { loadCampaign(); } } };
 let mods = [];
 const toggleOf = m => `<label class="switch"><span>${m.enabled ? '开启' : '关闭'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} 开关" ${m.enabled ? 'checked' : ''}></label>`;
 function draw() {
