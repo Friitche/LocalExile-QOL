@@ -40,6 +40,27 @@ public sealed class QolClientMod : IClientMod
     float _hudLayoutHeight = -1f;
     long _hudClickTicks;
 
+    // Stash / Inventory copies of the same button, attached directly to that panel with
+    // CreateWindowInto + Visible + Clicked (qol upstream pattern). No HUD child reordering.
+    sealed class PanelButton
+    {
+        public GamePanel Panel;
+        public nint PanelHandle;
+        public IUiWindow? Window;
+        public IUiControl? Frame;
+        public IButton? Button;
+        public ILabel? Label;
+        public IDisposable? FileReg;
+        public float X = float.NaN, Y = float.NaN;
+    }
+    readonly Dictionary<GamePanel, PanelButton> _panelButtons = new();
+    static readonly GamePanel[] PanelButtonPanels = [GamePanel.Stash, GamePanel.Inventory];
+    const GamePanel PanelButtonOtherBlockers = GamePanel.EscapeMenu | GamePanel.Vendor
+        | GamePanel.VendorBuy | GamePanel.VendorSell | GamePanel.PlayerTrade | GamePanel.TradeStash
+        | GamePanel.GuildStash | GamePanel.TradeMarket | GamePanel.CurrencyExchange | GamePanel.NpcDialogue;
+    int _panelUiSequence;
+    float _panelUiRetryDelay;
+
     public void Load(IClientContext context)
     {
         _ctx = context;
@@ -60,6 +81,7 @@ public sealed class QolClientMod : IClientMod
     {
         _unloading = true;
         CloseHudButton();
+        ClosePanelButtons();
         if (_ctx is { } context) context.Game.Frame -= OnFrame;
         _ctx = null;
     }
@@ -70,13 +92,16 @@ public sealed class QolClientMod : IClientMod
         if (!_key.ShowHudButton)
         {
             HideHudButton();
+            HidePanelButtons();
             return;
         }
         if (_hudUiRetryDelay > 0f) _hudUiRetryDelay -= deltaSeconds;
+        if (_panelUiRetryDelay > 0f) _panelUiRetryDelay -= deltaSeconds;
 
         if (!context.Game.Screens.IsInGame)
         {
             HideHudButton();
+            HidePanelButtons();
             return;
         }
 
@@ -85,11 +110,15 @@ public sealed class QolClientMod : IClientMod
         if (hud is null || hud.NativeHandle == 0)
         {
             HideHudButton();
+            HidePanelButtons();
             return;
         }
 
         if (_hudNativeHandle != 0 && _hudNativeHandle != hud.NativeHandle)
+        {
             CloseHudButton();
+            ClosePanelButtons();
+        }
         _hudNativeHandle = hud.NativeHandle;
 
         if (_hudFrame is null)
@@ -117,6 +146,162 @@ public sealed class QolClientMod : IClientMod
             context.Logger.Warn($"qolhub: HUD button visibility failed: {e.Message}");
             CloseHudButton();
             _hudUiRetryDelay = 2f;
+        }
+        UpdatePanelButtons(context, hud, screen);
+    }
+
+    void HidePanelButtons(GamePanel panel)
+    {
+        if (!_panelButtons.TryGetValue(panel, out PanelButton? set)) return;
+        try { if (set.Frame is { Visible: true } frame) frame.Visible = false; } catch { }
+    }
+
+    void HidePanelButtons()
+    {
+        foreach (GamePanel panel in PanelButtonPanels) HidePanelButtons(panel);
+    }
+
+    void ClosePanelButtons(GamePanel panel)
+    {
+        if (!_panelButtons.Remove(panel, out PanelButton? set)) return;
+        try { if (set.Button is not null) set.Button.Clicked -= OnHudButtonClicked; } catch { }
+        try { set.Window?.Close(); } catch { }
+        try { set.FileReg?.Dispose(); } catch { }
+    }
+
+    void ClosePanelButtons()
+    {
+        foreach (GamePanel panel in PanelButtonPanels) ClosePanelButtons(panel);
+        _panelButtons.Clear();
+        _panelUiRetryDelay = 0f;
+    }
+
+    static void PositionPanelButton(IUiWindow? window, UiRect panelRect, float absLeft, float absTop,
+        ref float lastX, ref float lastY)
+    {
+        if (window is null) return;
+        // Panel-attached frames use panel-local coordinates measured from the panel's centre.
+        float x = absLeft - panelRect.X - (panelRect.Width - HudButtonWidth) * 0.5f;
+        float y = absTop - panelRect.Y - (panelRect.Height - HudButtonHeight) * 0.5f;
+        if (float.IsNaN(lastX) || MathF.Abs(lastX - x) > 0.5f || MathF.Abs(lastY - y) > 0.5f)
+        {
+            window.SetPosition(x, y);
+            lastX = x;
+            lastY = y;
+        }
+    }
+
+    bool CreatePanelButton(IClientContext context, IUiControl panel, PanelButton set)
+    {
+        int seq = ++_panelUiSequence;
+        string panelTag = set.Panel.ToString().ToLowerInvariant();
+        string rootId = $"qolhub_panel_{panelTag}_{seq}";
+        string virtualPath = $"Metadata/UI/Mods/QolHub/PanelQuick_{seq}.ui";
+        IDisposable? fileReg = null;
+        IUiWindow? window = null;
+        try
+        {
+            fileReg = context.Game.Files.RegisterVirtualTextFile(virtualPath, BuildHudButtonUi(rootId), priority: 60);
+            window = context.Game.Ui.CreateWindowInto(panel, virtualPath, rootId);
+            IButton? button = window is { IsOpen: true } ? window.Find<IButton>("qolhub_hud_button") : null;
+            ILabel? label = window is { IsOpen: true } ? window.Find<ILabel>("qolhub_hud_label") : null;
+            IUiControl? frame = window is { IsOpen: true }
+                ? (window.Find<IUiControl>(rootId) ?? window as IUiControl)
+                : null;
+            if (window is null || window.NativeHandle == 0 || !window.IsOpen
+                || button is null || label is null || frame is null)
+            {
+                context.Logger.Warn($"qolhub: could not create the {panelTag} HUD button copy");
+                try { window?.Close(); } catch { }
+                try { fileReg?.Dispose(); } catch { }
+                return false;
+            }
+            frame.Visible = false; // position and show from UpdatePanelButtons; never flash at (0,0)
+            label.Text = HudButtonText;
+            label.ForegroundColor = HudButtonTextColour;
+            button.Clicked += OnHudButtonClicked;
+            set.Window = window;
+            set.Frame = frame;
+            set.Button = button;
+            set.Label = label;
+            set.FileReg = fileReg;
+            return true;
+        }
+        catch (Exception e)
+        {
+            context.Logger.Warn($"qolhub: {set.Panel} HUD button copy failed: {e.Message}");
+            try { window?.Close(); } catch { }
+            try { fileReg?.Dispose(); } catch { }
+            return false;
+        }
+    }
+
+    PanelButton? GetOrCreatePanelButton(IClientContext context, GamePanel panelId, IUiControl panel)
+    {
+        if (_panelButtons.TryGetValue(panelId, out PanelButton? existing))
+        {
+            if (existing.PanelHandle == panel.NativeHandle) return existing;
+            ClosePanelButtons(panelId);
+        }
+        if (_panelUiRetryDelay > 0f) return null;
+        PanelButton set = new() { Panel = panelId, PanelHandle = panel.NativeHandle };
+        if (!CreatePanelButton(context, panel, set))
+        {
+            _panelUiRetryDelay = 2f;
+            return null;
+        }
+        _panelButtons[panelId] = set;
+        context.Logger.Info($"qolhub: {panelId} HUD button copy created");
+        return set;
+    }
+
+    void UpdatePanelButtons(IClientContext context, IUiControl hud, UiRect hudRect)
+    {
+        if (hud.NativeHandle == 0 || hudRect.Width <= 0f || hudRect.Height <= 0f
+            || (context.Game.Screens.ActivePanels & PanelButtonOtherBlockers) != 0)
+        {
+            HidePanelButtons();
+            return;
+        }
+
+        float absLeft = hudRect.X + hudRect.Width * HudButtonCentreX - HudButtonWidth * 0.5f;
+        float absTop = hudRect.Y + hudRect.Height * HudButtonCentreY - HudButtonHeight * 0.5f;
+
+        foreach (GamePanel panelId in PanelButtonPanels)
+        {
+            bool isOpen = false;
+            try { isOpen = context.Game.Screens.IsPanelOpen(panelId); } catch { }
+            IUiControl? panel = null;
+            if (isOpen) { try { panel = context.Game.Screens.GetPanelControl(panelId); } catch { } }
+            if (!isOpen || panel is null || panel.NativeHandle == 0 || !panel.Visible)
+            {
+                HidePanelButtons(panelId);
+                continue;
+            }
+            UiRect rect;
+            try { rect = panel.Rect; } catch { rect = default; }
+            if (rect.Width <= 100f || rect.Height <= 100f)
+            {
+                HidePanelButtons(panelId);
+                continue;
+            }
+            PanelButton? set = GetOrCreatePanelButton(context, panelId, panel);
+            if (set is null)
+            {
+                HidePanelButtons(panelId);
+                continue;
+            }
+            try
+            {
+                PositionPanelButton(set.Window, rect, absLeft, absTop, ref set.X, ref set.Y);
+                if (set.Frame is not null && !set.Frame.Visible) set.Frame.Visible = true;
+            }
+            catch (Exception e)
+            {
+                context.Logger.Warn($"qolhub: {panelId} HUD button copy visibility failed: {e.Message}");
+                ClosePanelButtons(panelId);
+                _panelUiRetryDelay = 2f;
+            }
         }
     }
 
