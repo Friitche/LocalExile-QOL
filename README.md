@@ -75,6 +75,24 @@ Good to know:
 - A character that already finished acts gets their points as soon as you turn the option on.
 - The settings are for everyone who plays on your server.
 
+## QOL XP
+
+Choose how much experience monsters give, from 0 to 1000% of the normal amount.
+
+- Your experience and your gems' experience are set apart. **0 means none.**
+- **No experience loss when you die**: an option, off at first.
+- It adds to the experience bonus of QOL Campaign if both are on.
+- The settings are for everyone who plays on your server.
+
+## QOL Vacuum
+
+Picks up the gold and currency around you by itself, and divination cards, scarabs and fragments if you want.
+
+- Choose how far it reaches; 60 is about one screen. **0 means never.**
+- Items wait a moment on the ground, so you still see them drop. Gold is picked up at once, as in the normal game.
+- List the items you want to pick up yourself, such as Divine Orb.
+- Use only one mod that picks up currency at a time.
+
 Your settings are in `data/mods/qolhub/` and are kept when the mod is updated.
 
 Works with LocalExile 0.9.1-beta. The shortcut is a small client mod for LECE; everything else runs
@@ -85,7 +103,7 @@ on the server.
 Fixes, ideas and translations are welcome: open an issue, or fork this repository and send a pull request.
 
 - The code is in `Server/`: `Qol.cs` is the page and the menu, and each QOL mod has its own file (`QolFilter.cs`, `AutoFlask.cs`,
-  `QolCampaign.cs`).
+  `QolCampaign.cs`, `QolExperience.cs`, `QolCurrency.cs`).
 - `Client/` is the shortcut in game (`qolhub.Client.dll`); `ScoreKey.cs` sends it the player's choice, through
   `ServerBridgeLite.cs` (a file of LECE, do not edit it).
 - `qol.html` is the page, and `defaults.json` holds the default stats and scores of QOL Filter.
@@ -96,6 +114,10 @@ Fixes, ideas and translations are welcome: open an issue, or fork this repositor
 ## License
 
 Do whatever you want with it: see [LICENSE](LICENSE) (the Unlicense).
+
+QOL Vacuum (`Server/QolCurrency.cs`) is based on Currency Aura by EveryDayEngineering, from
+[LocalExile-Mods](https://github.com/LocalExile/LocalExile-Mods), and keeps its license, Apache 2.0
+([LICENSE-APACHE.txt](LICENSE-APACHE.txt)).
 
 One file is not mine: `Server/ServerBridgeLite.cs` comes from
 [LECE](https://github.com/LocalExile/LocalExile-ClientExtender) and keeps its license, GPL-2.0

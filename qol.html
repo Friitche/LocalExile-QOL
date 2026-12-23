@@ -88,6 +88,13 @@
   .keyhelp { color: #9ab; font-size: 12.5px; } .keyhelp.bad { color: #ff8a7a; }
   #campaignOptions .options > b { display: block; color: #e6c87a; font-size: 15px; margin: 8px 0 2px; }
   #campaignOptions .help { margin: 0 0 6px; }
+  #skip { position: relative; flex: 1; max-width: 560px; }
+  #skipFind { width: 260px; box-sizing: border-box; background: #222; color: #fff; border: 1px solid #444; padding: 5px 8px; }
+  #skipChosen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } #skipChosen:empty { display: none; }
+  #skipChosen button { background: #2b2718; color: #e6c87a; border: 1px solid #6b5a2c; border-radius: 12px; padding: 2px 10px; cursor: pointer; } #skipChosen button:hover { border-color: #ff8a7a; color: #ff8a7a; }
+  #skipList { max-height: 300px; overflow-y: auto; border: 1px solid #444; background: #1b1d23; margin-top: 2px; }
+  #skipList div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 10px; cursor: pointer; } #skipList div:hover, #skipList div.at { background: #2f3442; }
+  #skipList small { color: #888; } #skipList mark { background: none; color: #e6c87a; font-weight: 700; }
   .fbody { padding: 0 0 8px 28px; }
 </style>
 </head>
@@ -120,6 +127,14 @@
 <div id="campaign" class="page" hidden>
   <p class="help">A faster, more rewarding campaign. Changes apply at once. Each character gets its points only once.</p>
   <div id="campaignOptions"></div>
+</div>
+<div id="xp" class="page" hidden>
+  <p class="help">Changes apply at once, for everyone who plays on your server. 100% is the normal game.</p>
+  <div id="xpOptions" class="options"></div>
+</div>
+<div id="currency" class="page" hidden>
+  <p class="help">Picks up what you want around you, without a click. An item stays on the ground when your inventory has no room for it. Changes apply at once.</p>
+  <div id="currencyOptions" class="options"></div>
 </div>
 <div id="flask" class="page" hidden>
   <p class="help">Drinks your flasks for you, with the normal charges and effects. Changes apply at once. <b>0 means never.</b></p>
@@ -465,8 +480,92 @@ async function loadCampaign(o) {
     e.type === 'number' && e.value === '' ? loadCampaign(c) : send({ [e.dataset.c]: e.type === 'checkbox' ? e.checked : Math.round(+e.value) }));
 }
 
+// ---- QOL XP. An emptied box goes back to its value.
+async function loadXp(o) {
+  const c = o || await get('/xp/options');
+  const number = (key, zero) => `<input type="number" data-x="${key}" value="${c[key]}" min="0" max="${c.max}"> %${c[key] === 0 ? ` <b class="never">${zero}</b>` : ''}`;
+  $('#xpOptions').innerHTML = `
+    <label class="opt"><span>Your experience ${q('How much experience monsters give you. 200 is twice as much, 50 is half. 0 means none: you stay at your level.')}</span>${number('character', 'no experience')}</label>
+    <label class="opt"><span>Your gems' experience ${q('The same for the gems in your gear. 0 means none.')}</span>${number('gems', 'no experience')}</label>
+    <label class="opt"><span>No experience loss when you die</span><input type="checkbox" data-x="keepOnDeath" ${c.keepOnDeath ? 'checked' : ''}></label>`;
+  document.querySelectorAll('[data-x]').forEach(e => e.onchange = async () => {
+    if (e.type === 'number' && e.value === '') { loadXp(c); return; }
+    const r = await fetch('/xp/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.x]: e.type === 'checkbox' ? e.checked : Math.round(+e.value) }) });
+    loadXp(r.ok ? await r.json() : null);
+  });
+}
+
+// ---- QOL Vacuum. An emptied box goes back to its value, except the list of names.
+async function loadCurrency(o) {
+  const c = o || await get('/currency/options');
+  const tick = key => `<input type="checkbox" data-a="${key}" ${c[key] ? 'checked' : ''}>`;
+  $('#currencyOptions').innerHTML = `
+    <label class="opt"><span>Pickup radius ${q('How close an item must be. 60 is about one screen. 0 means never: only the normal gold pickup of the game is left.')}</span><input type="number" data-a="radius" value="${c.radius}" min="0" max="${c.maxRadius}">${c.radius === 0 ? ' <b class="never">never</b>' : ''}</label>
+    <label class="opt"><span>Wait before picking up ${q('Lets you see the drop first. Gold is picked up without waiting, as in the normal game.')}</span><input type="number" data-a="delaySeconds" value="${c.delaySeconds}" min="0" max="15" step="0.5"> seconds</label>
+    <label class="opt"><span>Gold</span>${tick('gold')}</label>
+    <label class="opt"><span>Divination cards</span>${tick('cards')}</label>
+    <label class="opt"><span>Scarabs</span>${tick('scarabs')}</label>
+    <label class="opt"><span>Fragments and keys ${q('Map and boss fragments, crests, emblems, Breachstones, invitations, Reliquary Keys, Allflame Embers and Echoes.')}</span>${tick('fragments')}</label>
+    <div class="opt" style="align-items: flex-start"><span>Never pick up ${q('These items stay on the ground for you to pick up. Type a letter or a word, then click an item to add it. Click an added item to take it off.')}</span>
+      <div id="skip"><div id="skipChosen"></div><input id="skipFind" placeholder="Type to find an item..." autocomplete="off"><div id="skipList" hidden></div></div></div>`;
+  skipBox(c.skip);
+  document.querySelectorAll('[data-a]').forEach(e => e.onchange = async () => {
+    if (e.type === 'number' && e.value === '') { loadCurrency(c); return; }
+    const value = e.type === 'checkbox' ? e.checked : e.dataset.a === 'radius' ? Math.round(+e.value) : +e.value;
+    const r = await fetch('/currency/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [e.dataset.a]: value }) });
+    loadCurrency(r.ok ? await r.json() : null);
+  });
+}
+
+// "Never pick up": the added items, and a search among everything the aura can pick up.
+let skipNames = null;
+async function skipBox(skip) {
+  const find = $('#skipFind'), list = $('#skipList'), chosen = $('#skipChosen');
+  const has = name => skip.some(s => s.toLowerCase() === name.toLowerCase());
+  const save = async next => {
+    const r = await fetch('/currency/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skip: next }) });
+    if (r.ok) skip = (await r.json()).skip;
+    drawChosen(); drawFound();
+  };
+  let at = 0, found = [];
+  function drawChosen() {
+    chosen.innerHTML = skip.map(s => `<button title="Take it off the list">${esc(s)} \u00d7</button>`).join('');
+    [...chosen.children].forEach((b, i) => b.onclick = () => save(skip.filter((_, j) => j !== i)));
+  }
+  function drawFound() {
+    const text = find.value.trim().toLowerCase();
+    const where = n => n.name.toLowerCase().indexOf(text);
+    // Names that start with the text first, then the others; currency before cards, scarabs and fragments.
+    const rank = n => (where(n) === 0 ? 0 : 2) + (n.kind === 'currency' ? 0 : 1);
+    found = text && skipNames ? skipNames.filter(n => where(n) >= 0 && !has(n.name)).sort((a, b) => rank(a) - rank(b)) : [];
+    at = Math.max(0, Math.min(at, found.length - 1));
+    list.hidden = !text;
+    list.innerHTML = found.map((n, i) => { const w = where(n), e = w + text.length;
+      return `<div class="${i === at ? 'at' : ''}"><span>${esc(n.name.slice(0, w))}<mark>${esc(n.name.slice(w, e))}</mark>${esc(n.name.slice(e))}</span><small>${n.kind}</small></div>`; }).join('') || '<div><small>Nothing found</small></div>';
+  }
+  const add = i => { if (found[i]) save([...skip, found[i].name]); };
+  list.onmousedown = e => e.preventDefault(); // the box keeps the focus, to add several in a row
+  list.onclick = e => { const row = e.target.closest('#skipList > div'); if (row) add([...list.children].indexOf(row)); };
+  find.oninput = find.onfocus = () => { at = 0; list.scrollTop = 0; drawFound(); };
+  find.onblur = () => list.hidden = true;
+  find.onkeydown = e => {
+    if (e.key === 'Enter') add(at);
+    else if (e.key === 'Escape') { find.value = ''; drawFound(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      list.children[at]?.classList.remove('at');
+      at = Math.max(0, Math.min(found.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)));
+      list.children[at]?.classList.add('at'); list.children[at]?.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  drawChosen();
+  skipNames ??= await get('/currency/names');
+  if (find.value) drawFound();
+}
+
+
 // ---- the menu and the pages: #filter in the address is the QOL Filter page, nothing is the menu.
-const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } }, autoflask: { view: '#flask', open() { loadFlask(); } }, campaign: { view: '#campaign', open() { loadCampaign(); } } };
+const pages = { filter: { view: '#body', open() { loadPresets(); loadOptions(); loadCharacters(); loadClasses(); } }, autoflask: { view: '#flask', open() { loadFlask(); } }, campaign: { view: '#campaign', open() { loadCampaign(); } }, xp: { view: '#xp', open() { loadXp(); } }, currency: { view: '#currency', open() { loadCurrency(); } } };
 let mods = [];
 const toggleOf = m => `<label class="switch"><span>${m.enabled ? 'On' : 'Off'}</span><input type="checkbox" data-mod="${esc(m.id)}" aria-label="${esc(m.name)} on or off" ${m.enabled ? 'checked' : ''}></label>`;
 function draw() {

@@ -2,8 +2,8 @@
   "id": "qolhub",
   "name": "QOL Mods",
   "author": "Friitche",
-  "description": "Quality of life mods on one web page: type /qolmod in game and turn on what you want. QOL Filter: the concept is simple: if an item on the ground is identified, it means that, overall, it is superior to the piece you have equipped. By default, every stat carries the same weight. You can adjust the value of each one to suit your build. QOL Flask: automatically drinks your life and mana flasks, and your utility flasks in combat or on the move. QOL Campaign: all paths are open without doing the quests, killing the last boss of an act gives the passive points of the quests you skipped, optional bonus points for each act, and monsters above your level give more experience instead of less.",
-  "version": "1.4.1",
+  "description": "Quality of life mods on one web page: type /qolmod in game and turn on what you want. QOL Filter: the concept is simple: if an item on the ground is identified, it means that, overall, it is superior to the piece you have equipped. By default, every stat carries the same weight. You can adjust the value of each one to suit your build. QOL Flask: automatically drinks your life and mana flasks, and your utility flasks in combat or on the move. QOL Campaign: all paths are open without doing the quests, killing the last boss of an act gives the passive points of the quests you skipped, optional bonus points for each act, and monsters above your level give more experience instead of less. QOL XP: choose how much experience you get, and turn off the experience you lose when you die. QOL Vacuum: picks up the gold and currency around you, and divination cards, scarabs and fragments if you want.",
+  "version": "1.5.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],

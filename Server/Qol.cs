@@ -52,9 +52,12 @@ public sealed class QolMod : IMod, IDisposable
         string page = Path.Combine(mod.Folder, "qol.html");
         _page = File.Exists(page) ? File.ReadAllText(page) : "<p>qol.html is missing</p>";
 
-        _features = [new QolFilter(Path.Combine("data", "mods", id), _settings.FilterFolder, mod.Log),
+        var filter = new QolFilter(Path.Combine("data", "mods", id), _settings.FilterFolder, mod.Log);
+        _features = [filter,
             new AutoFlask(Path.Combine("data", "mods", id), mod.Log),
-            new QolCampaign(Path.Combine("data", "mods", id), mod.Log)];
+            new QolCampaign(Path.Combine("data", "mods", id), mod.Log),
+            new QolExperience(Path.Combine("data", "mods", id), mod.Log),
+            new QolCurrency(Path.Combine("data", "mods", id), mod.Log)];
         foreach (var feature in _features) feature.Load(mod);
 
         GameEvents.PlayerEntered.Add(id, async player =>
