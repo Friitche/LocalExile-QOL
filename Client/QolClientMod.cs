@@ -38,19 +38,13 @@ public sealed class QolClientMod : IClientMod
     float _hudUiRetryDelay;
     float _hudLayoutWidth = -1f;
     float _hudLayoutHeight = -1f;
-    bool _hudTopmostWarned;
-    GamePanel _hudTopmostPanels = (GamePanel)(-1);
     long _hudClickTicks;
-    bool _pointerOverHudButton;
-    bool _hudHoverResetPending;
-    long _lastHudPointerEventTicks;
 
     public void Load(IClientContext context)
     {
         _ctx = context;
         _unloading = false;
         context.TrackDisposable(context.Game.Input.OnMouse(OnMouse, priority: 5, allowWhenTextInputFocused: false));
-        context.TrackDisposable(context.Game.Input.OnMouse(OnMouseHudButton, priority: 100, allowWhenTextInputFocused: true));
         context.TrackDisposable(context.Game.Input.OnKey(OnKey, priority: 5, allowWhenTextInputFocused: false));
         context.TrackDisposable(context.Net.OnGameThread<QolScoreKey>(key =>
         {
@@ -75,8 +69,7 @@ public sealed class QolClientMod : IClientMod
         if (_unloading || _ctx is not { } context) return;
         if (!_key.ShowHudButton)
         {
-            // Destroy instead of only hiding, so a button hidden while hovered cannot keep a stale highlight.
-            CloseHudButton();
+            HideHudButton();
             return;
         }
         if (_hudUiRetryDelay > 0f) _hudUiRetryDelay -= deltaSeconds;
@@ -98,14 +91,6 @@ public sealed class QolClientMod : IClientMod
         if (_hudNativeHandle != 0 && _hudNativeHandle != hud.NativeHandle)
             CloseHudButton();
         _hudNativeHandle = hud.NativeHandle;
-
-        if (_hudHoverResetPending)
-        {
-            _hudHoverResetPending = false;
-            context.Logger.Info("qolhub: HUD button hover reset after pointer leave");
-            CloseHudButton();
-            _hudNativeHandle = hud.NativeHandle;
-        }
 
         if (_hudFrame is null)
         {
@@ -133,57 +118,16 @@ public sealed class QolClientMod : IClientMod
             CloseHudButton();
             _hudUiRetryDelay = 2f;
         }
-        // GetChildren() lists our managed frame before the native HUD children regardless of the real
-        // z-order, so checking the last child every frame caused an endless remove/append cycle while
-        // the pointer was moving. Only raise the button when the set of open HUD panels changes (or
-        // after it was rebuilt); otherwise leave its z-order untouched.
-        GamePanel activePanels = context.Game.Screens.ActivePanels;
-        if (activePanels != _hudTopmostPanels)
-        {
-            EnsureHudButtonTopmost();
-            _hudTopmostPanels = activePanels;
-        }
-        // Mouse-move events are authoritative while they are arriving. The cursor snapshot can lag
-        // behind the latest event; only poll it after the event stream has been quiet for 200 ms.
-        if (Stopwatch.GetTimestamp() - _lastHudPointerEventTicks >= Stopwatch.Frequency * 200 / 1000)
-        {
-            var pointer = context.Game.Input.MousePosition;
-            TrackHudButtonPointer(pointer.X, pointer.Y);
-        }
-    }
-
-    // Panels such as the stash are added to the HUD later and draw above earlier children. Raise the
-    // button once when the active panels change; doing this every frame made the native Button lose
-    // its matching hover-leave events while the pointer moved between adjacent HUD buttons.
-    void EnsureHudButtonTopmost()
-    {
-        if (_hudFrame is null || !_hudFrame.Visible) return;
-        try
-        {
-            IUiControl frame = _hudFrame;
-            IUiControl? parent = frame.Parent;
-            if (parent is null) return;
-            parent.RemoveChild(frame);
-            parent.AddChild(frame, -1);
-            _ctx?.Logger.Info("qolhub: HUD button raised after active panels changed");
-        }
-        catch (Exception e)
-        {
-            if (!_hudTopmostWarned && _ctx is { } context)
-            {
-                _hudTopmostWarned = true;
-                context.Logger.Warn($"qolhub: HUD button topmost reorder failed: {e.Message}");
-            }
-        }
     }
 
     void HideHudButton()
     {
-        CloseHudButton();
+        try { if (_hudFrame is { Visible: true } frame) frame.Visible = false; } catch { }
     }
 
     void CloseHudButton()
     {
+        try { if (_hudButton is not null) _hudButton.Clicked -= OnHudButtonClicked; } catch { }
         try { _hudFrame?.Destroy(); } catch { }
         _hudFrame = null;
         _hudWindow = null;
@@ -195,9 +139,6 @@ public sealed class QolClientMod : IClientMod
         _hudNativeHandle = 0;
         _hudLayoutWidth = -1f;
         _hudLayoutHeight = -1f;
-        _pointerOverHudButton = false;
-        _hudHoverResetPending = false;
-        _hudTopmostPanels = (GamePanel)(-1);
     }
 
     bool CreateHudButton(IClientContext context, IUiControl hud)
@@ -221,6 +162,7 @@ public sealed class QolClientMod : IClientMod
             _hudRootId = rootId;
             _hudLabel.Text = HudButtonText;
             _hudLabel.ForegroundColor = HudButtonTextColour;
+            _hudButton.Clicked += OnHudButtonClicked;
             _hudNativeHandle = hud.NativeHandle;
             context.Logger.Info("qolhub: native HUD button created");
             return true;
@@ -293,68 +235,6 @@ public sealed class QolClientMod : IClientMod
         _hudClickTicks = now;
         context.Logger.Info("qolhub: HUD button clicked");
         context.Game.Chat.SendLine("/qolmod");
-    }
-
-    // Native Button hover can stick if its leave event is missed while panels reorder the HUD.
-    // Track both mouse moves and the actual cursor; mark a reset and rebuild on the next frame.
-    void TrackHudButtonPointer(float x, float y)
-    {
-        if (_hudFrame is null || !_hudFrame.Visible)
-        {
-            _pointerOverHudButton = false;
-            return;
-        }
-        bool inside = IsHudButtonPoint(x, y);
-        if (_pointerOverHudButton && !inside) _hudHoverResetPending = true;
-        _pointerOverHudButton = inside;
-    }
-
-    bool IsHudButtonPoint(float x, float y)
-    {
-        try
-        {
-            if (_hudFrame is not { Visible: true } frame) return false;
-            // Mouse input is in overlay screen pixels; the native Rect is in HUD UI units.
-            // The HUD scales uniformly to the 1600-high UI height, so both axes use the
-            // height ratio. Scaling x by DisplayWidth instead shifted the hit area right.
-            OverlayState display = _ctx?.Game.Overlay.GetState() ?? OverlayState.Empty;
-            if (display.DisplayWidth > 0f && display.DisplayHeight > 0f && _hudLayoutHeight > 0f)
-            {
-                float uiScale = _hudLayoutHeight / display.DisplayHeight;
-                x *= uiScale;
-                y *= uiScale;
-            }
-            UiRect rect = _hudButton?.Rect ?? frame.Rect;
-            return x >= rect.X && x <= rect.X + rect.Width && y >= rect.Y && y <= rect.Y + rect.Height;
-        }
-        catch { return false; }
-    }
-
-    bool HandleHudButtonClick(float x, float y)
-    {
-        if (IsHudButtonPoint(x, y))
-        {
-            OnHudButtonClicked();
-            return true;
-        }
-        return false;
-    }
-
-    void OnMouseHudButton(MouseEventArgs e)
-    {
-        if (_unloading || _ctx is not { } context || !context.Game.Screens.IsInGame) return;
-        _lastHudPointerEventTicks = Stopwatch.GetTimestamp();
-        if (e.Kind == InputEventKind.Move)
-        {
-            TrackHudButtonPointer(e.X, e.Y);
-            return;
-        }
-        if (e.Kind is InputEventKind.Down or InputEventKind.Up)
-            TrackHudButtonPointer(e.X, e.Y);
-        // Do not consume the event: the native UI must still see the matching mouse-down/up to clear
-        // its hover/pressed visual state. The click handler is debounced against repeat calls.
-        if (e.Kind == InputEventKind.Down && e.Button == MouseButton.Left)
-            HandleHudButtonClick(e.X, e.Y);
     }
 
     void OnMouse(MouseEventArgs e)
