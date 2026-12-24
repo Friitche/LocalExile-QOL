@@ -38,6 +38,7 @@ public sealed class QolFilter(string dataFolder, string filterFolder, Action<str
     readonly Action<string> _log = log;
     Choices _choices = new();
     ScoreKeyLink? _link;
+    public ScoreKeyLink? Link => _link;
 
     ScoreKey Shortcut => _choices.ScoreKey is { } key && key.Error() is null ? key : ScoreKey.Default;
     public string Hint => _choices.ClickScore ? Shortcut.Help() : "";

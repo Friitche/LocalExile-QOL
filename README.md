@@ -12,7 +12,7 @@
 
 ## QOL 按钮
 
-**QOL 模组**按钮位于 HUD 左下方。点击它即可打开与 `/qolmod` 相同的页面。
+**QOL 模组**按钮位于 HUD 左下方。点击它即可打开与 `/qolmod` 相同的页面。打开仓库或背包时，相同位置还会显示一个该按钮的副本；打开商店、交易等面板时则隐藏。
 
 如需隐藏该按钮，请在模组设置中关闭 **显示游戏内按钮**（`showHudButton`）。`/qolmod` 命令始终可用。
 
@@ -70,6 +70,24 @@
 - 对于已经完成过相应幕的角色，开启该选项后会立即获得这些天赋点。
 - 这些设置对在你服务器上游玩的所有玩家生效。
 
+## QOL 经验
+
+选择怪物给予多少经验，范围是通常量的 0 到 1000%。
+
+- 角色经验与宝石经验分开设置。**0 表示没有经验。**
+- **死亡时不损失经验**：可选选项，初始为关闭。
+- 如果 QOL 剧情也开启，两者的经验加成会叠加。
+- 这些设置对在你服务器上游玩的所有玩家生效。
+
+## QOL 吸取
+
+自动拾取你周围的金币与通货，还可按需拾取命运卡、圣甲虫和碎片。
+
+- 可设置拾取范围；60 约为一屏。**0 表示从不。**
+- 物品会在地面上停留片刻，因此你仍能看到它们掉落。金币则和通常游戏一样立即拾取。
+- 可以列出你想自己拾取的物品，例如神圣石。
+- 同一时间只使用一个会自动拾取通货的模组。
+
 你的设置保存在 `data/mods/qolhub/`，更新模组时会予以保留。
 
 适用于 LocalExile 0.9.1-beta。快捷键是一个用于 LECE 的小型客户端模组；其余功能都运行在服务端。
@@ -78,7 +96,7 @@
 
 欢迎提交修复、想法和翻译：请打开 issue，或 fork 本仓库并发送 pull request。
 
-- 代码位于 `Server/`：`Qol.cs` 负责页面和菜单，每个 QOL 模组都有自己的文件（`QolFilter.cs`、`AutoFlask.cs`、`QolCampaign.cs`）。
+- 代码位于 `Server/`：`Qol.cs` 负责页面和菜单，每个 QOL 模组都有自己的文件（`QolFilter.cs`、`AutoFlask.cs`、`QolCampaign.cs`、`QolExperience.cs`、`QolCurrency.cs`）。
 - `Client/` 是游戏内的快捷键（`qolhub.Client.dll`）；`ScoreKey.cs` 通过 `ServerBridgeLite.cs`（LECE 的文件，请勿编辑）向它发送玩家的选择。
 - `qol.html` 是网页，`defaults.json` 保存 QOL 过滤器的默认属性和评分。
 - 想试改某项内容时，把 `mod.json`、`settings.json`、`defaults.json`、`qol.html` 以及 `Server/` 中的文件复制到你的 LocalExile 的 `Mods/Binaries/qolhub/` 中。服务端会自动加载它们。
@@ -87,5 +105,9 @@
 ## 许可
 
 你想怎么用就怎么用：见 [LICENSE](LICENSE)（Unlicense）。
+
+QOL 吸取（`Server/QolCurrency.cs`）基于 EveryDayEngineering 的 Currency Aura，来自
+[LocalExile-Mods](https://github.com/LocalExile/LocalExile-Mods)，并保留其许可，Apache 2.0
+（[LICENSE-APACHE.txt](LICENSE-APACHE.txt)）。
 
 有一个文件不属于我：`Server/ServerBridgeLite.cs` 来自 [LECE](https://github.com/LocalExile/LocalExile-ClientExtender)，保留其 GPL-2.0 许可（[LICENSE-LECE.txt](LICENSE-LECE.txt)）。
